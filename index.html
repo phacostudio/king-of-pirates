@@ -1,416 +1,63 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<title>Échecs 3D</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b31">
+<title>King of Pirates — Aetheria</title>
 <style>
-  body { margin: 0; overflow: hidden; background: #222; font-family: sans-serif; }
-  #info { position: absolute; top: 10px; left: 10px; color: #fff;
-          background: rgba(0,0,0,.6); padding: 10px 15px; border-radius: 8px; }
-  #msg { color: #ffdd55; font-weight: bold; }
-  button { margin-top: 8px; padding: 6px 12px; cursor: pointer; }
-  /* Fenêtre de promotion */
-  #promo { display: none; position: absolute; top: 50%; left: 50%;
-           transform: translate(-50%,-50%); background: #fff;
-           padding: 20px; border-radius: 10px; text-align: center; z-index: 10; }
-  #promo button { font-size: 28px; margin: 5px; padding: 10px 15px; }
+:root{--navy:#071b31;--blue:#0b4261;--gold:#f3c86c;--red:#ba3946;--cream:#fff0cb;--glass:rgba(5,22,40,.86)}
+*{box-sizing:border-box}body{margin:0;color:var(--cream);font:15px/1.55 system-ui,'Segoe UI',sans-serif;background:radial-gradient(ellipse at top,#165777,#071b31 65%);min-height:100vh}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #fff}.shell{max-width:1380px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;border-bottom:1px solid #e4b95b55;padding-bottom:17px}.brand{font:900 clamp(26px,4vw,44px) Georgia,serif;letter-spacing:2px;color:var(--gold);text-shadow:2px 3px #6c1b2a}.tag{font-size:11px;letter-spacing:3px;color:#f7dca6}.pill{border:1px solid #c69a55;border-radius:30px;padding:8px 14px;background:#081f38}.resources{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:18px 0}.resource,.panel{background:var(--glass);border:1px solid #d1a45a65;box-shadow:0 10px 35px #0005;border-radius:14px}.resource{padding:11px;text-align:center}.resource b{display:block;font-size:19px;color:#fff}.resource span{font-size:12px;color:#e4c48b}.layout{display:grid;grid-template-columns:215px minmax(0,1fr) 315px;gap:16px}.nav{padding:14px;align-self:start}.nav button{display:block;width:100%;text-align:left;border:0;background:transparent;color:#f4e5c3;padding:13px;border-radius:9px}.nav button:hover,.nav button.active{background:linear-gradient(90deg,#a22e3c,#5a1d34);color:white}.main{overflow:hidden}.hero{position:relative;min-height:360px;overflow:hidden;background:linear-gradient(#80c9dc 0%,#e9bc8c 54%,#177d97 55%,#063c64 100%)}.hero:after{content:'';position:absolute;inset:55% 0 0;background:repeating-linear-gradient(176deg,transparent 0 20px,#b9f5ff2b 21px 24px,transparent 25px 48px);animation:sea 10s linear infinite;pointer-events:none}@keyframes sea{to{transform:translateX(65px)}}.sun{position:absolute;width:130px;height:130px;border-radius:50%;background:#ffe5a4;top:30px;right:17%;box-shadow:0 0 65px #fff0b8}.island{position:absolute;bottom:28%;left:8%;width:82%;height:35%;border-radius:55% 45% 20% 20%;background:linear-gradient(#3f8c5c 0 24%,#ac8d5c 26% 60%,#5b463d);clip-path:polygon(0 83%,15% 35%,35% 16%,52% 28%,69% 4%,89% 32%,100% 88%,78% 100%,20% 100%);filter:drop-shadow(0 8px 2px #092b43)}.fort{position:absolute;bottom:39%;left:42%;font-size:110px;filter:drop-shadow(4px 9px 2px #122d36)}.ship{position:absolute;bottom:10%;right:7%;font-size:92px;animation:bob 4s ease-in-out infinite;filter:drop-shadow(4px 12px 3px #0c3045)}@keyframes bob{50%{transform:translateY(9px) rotate(2deg)}}.hero-copy{position:absolute;z-index:2;top:18px;left:20px;background:#081b32c9;border-left:4px solid var(--gold);padding:12px 18px;border-radius:6px;max-width:60%}.hero-copy h1{font:700 25px Georgia;margin:0;color:var(--gold)}.hero-copy p{margin:4px 0}.section{padding:20px}.section h2,.side h2{font:700 23px Georgia;color:var(--gold);margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.building{background:#0c3049;border:1px solid #b68a4a7a;border-radius:12px;padding:14px;transition:transform .2s}.building:hover{transform:translateY(-3px)}.building h3{margin:0;color:#f5d38c}.building p{font-size:12px;color:#c6d7d8;margin:6px 0}.building button,.action{border:1px solid #f5c46e;border-radius:8px;background:linear-gradient(#bf4450,#862438);color:white;font-weight:700;padding:9px 13px}.building button:disabled{opacity:.45;cursor:not-allowed}.side{padding:18px;align-self:start}.stat{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff24;padding:11px 0}.stat strong{color:var(--gold)}.notice{font-size:13px;color:#d3dfe4}.map{height:290px;border-radius:12px;background:radial-gradient(circle at 35% 30%,#1b8797,#083d63 65%,#062741);position:relative;overflow:hidden;border:1px solid #e4b65a}.map:before{content:'✦        ✦          ✦';position:absolute;top:35%;left:15%;font-size:35px;letter-spacing:30px;color:#d9bf7a}.map:after{content:'⚓ AETHERIA · SEPT OCÉANS';position:absolute;bottom:18px;left:20px;color:#fff3ce;font-weight:800}.hide{display:none}.footer{margin:20px 0;text-align:center;font-size:12px;color:#b4c5ca}.toast{position:fixed;bottom:22px;right:20px;background:#123c52;border:1px solid var(--gold);padding:13px 20px;border-radius:10px;z-index:5;box-shadow:0 6px 24px #0008}.small{font-size:12px;color:#d1dce2}
+@media(max-width:1050px){.layout{grid-template-columns:190px 1fr}.side{grid-column:1/-1}.resources{grid-template-columns:repeat(3,1fr)}}@media(max-width:650px){.shell{padding:10px}.layout{display:block}.nav{display:flex;overflow:auto;margin-bottom:12px;gap:5px}.nav button{white-space:nowrap;width:auto}.resources{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.hero{min-height:320px}.hero-copy{max-width:85%}.fort{font-size:80px}.ship{font-size:65px}.side{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="info">
-  <div id="tour">À vous de jouer (Blancs)</div>
-  <div id="msg"></div>
-  <button onclick="location.reload()">Nouvelle partie</button>
+<div class="shell">
+<header class="top"><div><div class="tag">LES CHRONIQUES D'AETHERIA</div><div class="brand">☠ KING OF PIRATES</div></div><div class="pill">⚓ Capitaine · <span id="clock">Monde persistant — prototype local</span></div></header>
+<section class="resources" id="resources" aria-label="Ressources"></section>
+<div class="layout">
+<nav class="panel nav" aria-label="Navigation"><button class="active" data-tab="island">🏝️ Mon île</button><button data-tab="buildings">🏗️ Bâtiments</button><button data-tab="map">🧭 Carte maritime</button><button data-tab="crew">⚔️ Équipage</button><button data-tab="journal">📜 Journal</button></nav>
+<main class="panel main">
+<div id="island" class="view"><div class="hero"><div class="sun"></div><div class="island"></div><div class="fort" aria-hidden="true">🏰</div><div class="ship" aria-hidden="true">⛵</div><div class="hero-copy"><h1>Port de l'Aube</h1><p>Votre bastion au cœur des sept océans.</p></div></div><div class="section"><h2>🏴‍☠️ Votre aventure commence</h2><p>Développez votre île, rassemblez vos ressources et préparez votre flotte. Le destin d'Aetheria attend son prochain Roi des Pirates.</p><button class="action" id="goBuildings">Améliorer mon île →</button></div></div>
+<div id="buildings" class="view hide"><div class="section"><h2>🏗️ Bâtiments de l'île</h2><p class="small">Chaque amélioration augmente la production de la ressource associée. Les coûts augmentent avec le niveau.</p><div class="grid" id="buildingGrid"></div></div></div>
+<div id="map" class="view hide"><div class="section"><h2>🧭 Les sept océans</h2><div class="map"></div><p>La carte interactive, les déplacements et l'exploration seront disponibles dans une prochaine version.</p></div></div>
+<div id="crew" class="view hide"><div class="section"><h2>⚔️ Votre équipage</h2><p>Votre capitaine attend ses premiers compagnons. Recrutement, pouvoirs et combats sont prévus pour les prochaines étapes.</p></div></div>
+<div id="journal" class="view hide"><div class="section"><h2>📜 Journal de bord</h2><div id="log"></div><button class="action" id="reset">Recommencer le prototype local</button></div></div>
+</main>
+<aside class="panel side"><h2>👑 Capitainerie</h2><div class="stat"><span>Île principale</span><strong>Port de l'Aube</strong></div><div class="stat"><span>Faction</span><strong>Pirates</strong></div><div class="stat"><span>Océan</span><strong>Mer de l'Aube</strong></div><div class="stat"><span>Production</span><strong id="rate">—</strong></div><div class="stat"><span>Améliorations</span><strong id="levels">0</strong></div><h2 style="margin-top:25px">📯 Avis du port</h2><p class="notice">Bienvenue, capitaine. Votre progression est enregistrée dans ce navigateur. Cette version est un prototype solo : aucun serveur multijoueur n'est encore connecté.</p><p class="small" id="saveStatus">Sauvegarde locale active</p></aside>
+</div><footer class="footer">KING OF PIRATES · Prototype 2D V0.2 · Univers original Aetheria · Bleu, or & rouge</footer>
 </div>
-
-<!-- Fenêtre de choix de la promotion -->
-<div id="promo">
-  <p>Promouvoir le pion en :</p>
-  <button onclick="choisirPromo('q')">♛ Dame</button>
-  <button onclick="choisirPromo('r')">♜ Tour</button>
-  <button onclick="choisirPromo('b')">♝ Fou</button>
-  <button onclick="choisirPromo('n')">♞ Cavalier</button>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-// ============ ÉTAT DU JEU ============
-let board, tour, demiCoups, positions;
-let selection = null, coupsPossibles = [];
-let partieFinie = false;
-let roqueOK, enPassantActuel = null;
-let coupEnAttente = null; // coup de promotion en attente de choix
-
-function initBoard() {
-  board = [
-    ['r','n','b','q','k','b','n','r'],
-    ['p','p','p','p','p','p','p','p'],
-    [null,null,null,null,null,null,null,null],
-    [null,null,null,null,null,null,null,null],
-    [null,null,null,null,null,null,null,null],
-    [null,null,null,null,null,null,null,null],
-    ['P','P','P','P','P','P','P','P'],
-    ['R','N','B','Q','K','B','N','R']
-  ];
-  tour = 'blanc'; demiCoups = 0; positions = {};
-  positions[clet(board)] = 1;
-  partieFinie = false;
-  roqueOK = {'blancK':true,'blancQ':true,'noirK':true,'noirQ':true};
-  enPassantActuel = null;
-}
-const estBlanc = p => p && p === p.toUpperCase();
-const couleur = p => estBlanc(p) ? 'blanc' : 'noir';
-const clet = b => b.map(r => r.map(c => c || '.').join('')).join('|');
-
-// ============ GÉNÉRATION DES COUPS ============
-function dansPlateau(l, c) { return l >= 0 && l < 8 && c >= 0 && c < 8; }
-
-function coupsBruts(l, c, b, roqueOK, enPassant) {
-  const p = b[l][c]; if (!p) return [];
-  const res = [], blanc = estBlanc(p), t = p.toLowerCase();
-  const ajouter = (ll, cc, extra) => {
-    if (dansPlateau(ll, cc) && !(b[ll][cc] && couleur(b[ll][cc]) === (blanc?'blanc':'noir')))
-      res.push(Object.assign({dl:ll, dc:cc, capture:b[ll][cc]}, extra||{}));
-  };
-  const dir = blanc ? -1 : 1;
-  if (t === 'p') {
-    if (!b[l+dir][c]) {
-      ajouter(l+dir, c);
-      const depart = blanc ? 6 : 1;
-      if (l === depart && !b[l+2*dir][c]) ajouter(l+2*dir, c, {double:true});
-    }
-    for (const dc of [-1, 1]) {
-      ajouter(l+dir, c+dc);
-      if (enPassant && enPassant.l === l+dir && enPassant.c === c+dc && !b[l+dir][c+dc])
-        res.push({dl:l+dir, dc:c+dc, enPassant:true, capture: blanc?'p':'P'});
-    }
-  } else if (t === 'n') {
-    for (const [dl,dc] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]) ajouter(l+dl, c+dc);
-  } else if (t === 'k') {
-    for (let dl=-1; dl<=1; dl++) for (let dc=-1; dc<=1; dc++) if (dl||dc) ajouter(l+dl, c+dc);
-    const adv = blanc ? 'noir' : 'blanc';
-    if (roqueOK[blanc?'blancK':'noirK'] && !b[l][5] && !b[l][6]
-        && b[l][7].toLowerCase() === 'r'
-        && !enEchec(l,4,adv,b) && !enEchec(l,5,adv,b) && !enEchec(l,6,adv,b))
-      res.push({dl:l, dc:6, roque:'K'});
-    if (roqueOK[blanc?'blancQ':'noirQ'] && !b[l][1] && !b[l][2] && !b[l][3]
-        && b[l][0].toLowerCase() === 'r'
-        && !enEchec(l,4,adv,b) && !enEchec(l,3,adv,b) && !enEchec(l,2,adv,b))
-      res.push({dl:l, dc:2, roque:'Q'});
-  } else {
-    const dirs = t === 'r' ? [[1,0],[-1,0],[0,1],[0,-1]]
-               : t === 'b' ? [[1,1],[1,-1],[-1,1],[-1,-1]]
-               : [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-    for (const [dl,dc] of dirs) {
-      let ll = l+dl, cc = c+dc;
-      while (dansPlateau(ll,cc)) {
-        if (b[ll][cc]) { ajouter(ll,cc); break; }
-        ajouter(ll,cc); ll += dl; cc += dc;
-      }
-    }
-  }
-  return res;
-}
-
-function roiEnEchec(col, b) {
-  const roi = col === 'blanc' ? 'K' : 'k';
-  for (let l=0;l<8;l++) for (let c=0;c<8;c++)
-    if (b[l][c] === roi) return enEchec(l, c, col==='blanc'?'noir':'blanc', b);
-  return false;
-}
-
-function enEchec(l, c, attaquant, b) {
-  for (let ll=0;ll<8;ll++) for (let cc=0;cc<8;cc++) {
-    const p = b[ll][cc];
-    if (!p || couleur(p) !== attaquant) continue;
-    if (coupsBruts(ll,cc,b,{},null).some(m => m.dl===l && m.dc===c)) return true;
-  }
-  return false;
-}
-
-function coupsLegaux(l, c, b, roqueOK, enPassant) {
-  const p = b[l][c];
-  return coupsBruts(l, c, b, roqueOK, enPassant).filter(m => {
-    const {nb} = appliquer(l, c, m, b, roqueOK, enPassant, 'q');
-    return !roiEnEchec(couleur(p), nb);
-  });
-}
-
-// Applique un coup. promo = pièce choisie si promotion ('q','r','b','n')
-function appliquer(l, c, m, b, roqueOK, enPassant, promo) {
-  const nb = b.map(r => r.slice());
-  const p = nb[l][c], blanc = estBlanc(p);
-  const ro2 = Object.assign({}, roqueOK);
-  if (m.roque === 'K') { nb[l][5] = nb[l][7]; nb[l][7] = null; }
-  if (m.roque === 'Q') { nb[l][3] = nb[l][0]; nb[l][0] = null; }
-  nb[m.dl][m.dc] = p; nb[l][c] = null;
-  if (m.enPassant) nb[l][m.dc] = null;
-  if (p.toLowerCase() === 'p' && (m.dl === 0 || m.dl === 7))
-    nb[m.dl][m.dc] = blanc ? promo.toUpperCase() : promo;
-  if (p === 'K') { ro2['blancK'] = ro2['blancQ'] = false; }
-  if (p === 'k') { ro2['noirK'] = ro2['noirQ'] = false; }
-  const maj = (ll, cc, key) => { if (l===ll && c===cc) ro2[key] = false; };
-  maj(7,0,'blancQ'); maj(7,7,'blancK'); maj(0,0,'noirQ'); maj(0,7,'noirK');
-  const ep = m.double ? {l:(l+m.dl)/2, c:c} : null;
-  return {nb, ro2, ep};
-}
-
-function tousLesCoups(col, b, roqueOK, ep) {
-  const res = [];
-  for (let l=0;l<8;l++) for (let c=0;c<8;c++)
-    if (b[l][c] && couleur(b[l][c]) === col)
-      for (const m of coupsLegaux(l, c, b, roqueOK, ep)) res.push({l, c, m});
-  return res;
-}
-
-// ============ IA ============
-const VALEURS = {p:100, n:320, b:330, r:500, q:900, k:0};
-function evaluer(b) {
-  let s = 0;
-  for (let l=0;l<8;l++) for (let c=0;c<8;c++) {
-    const p = b[l][c]; if (!p) continue;
-    s += estBlanc(p) ? VALEURS[p.toLowerCase()] : -VALEURS[p.toLowerCase()];
-  }
-  return s;
-}
-function coupIA() {
-  const coups = tousLesCoups('noir', board, roqueOK, enPassantActuel);
-  if (!coups.length) return null;
-  let meilleur = null, meilleurScore = Infinity;
-  for (const {l, c, m} of coups) {
-    const ep = m.double ? {l:(l+m.dl)/2, c:c} : null;
-    const promo = (board[l][c].toLowerCase()==='p' && m.dl===0) ? 'q' : null;
-    const {nb} = appliquer(l, c, m, board, roqueOK, enPassantActuel, promo||'q');
-    let reponse = Infinity;
-    const rep = tousLesCoups('blanc', nb, roqueOK, ep);
-    for (const {l:l2, c:c2, m:m2} of rep) {
-      const {nb:nb2} = appliquer(l2, c2, m2, nb, roqueOK, null, 'q');
-      reponse = Math.min(reponse, evaluer(nb2));
-    }
-    const score = rep.length ? reponse : (roiEnEchec('blanc', nb) ? -99999 : 0);
-    const s = score + Math.random()*10;
-    if (s < meilleurScore) { meilleurScore = s; meilleur = {l, c, m}; }
-  }
-  return meilleur;
-}
-
-// ============ SCÈNE 3D ============
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x333344);
-const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
-camera.position.set(0, 9, 10);
-camera.lookAt(0, 0, 0);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth, innerHeight);
-document.body.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-const lum = new THREE.DirectionalLight(0xffffff, 1.2);
-lum.position.set(5, 10, 5); scene.add(lum);
-
-const T = 1;
-const mats = {
-  clair: new THREE.MeshLambertMaterial({color: 0xf0d9b5}),
-  fonce: new THREE.MeshLambertMaterial({color: 0xb58863}),
-  sel:   new THREE.MeshLambertMaterial({color: 0x66ff66, transparent:true, opacity:0.5}),
-  coup:  new THREE.MeshLambertMaterial({color: 0xffee55, transparent:true, opacity:0.5}),
-};
-for (let l=0;l<8;l++) for (let c=0;c<8;c++) {
-  const caseM = new THREE.Mesh(new THREE.BoxGeometry(T,0.2,T), (l+c)%2 ? mats.fonce : mats.clair);
-  caseM.position.set((c-3.5)*T, 0, (l-3.5)*T);
-  caseM.userData = {case:true, l, c};
-  scene.add(caseM);
-}
-const board3d = new THREE.Group(); scene.add(board3d);
-
-// --- Chargement des modèles GLB ---
-const loader = new THREE.GLTFLoader();
-const modeles = {}; // modeles['pion'] = scène 3D du modèle
-const NOMS = ['pion','tour','cavalier','fou','dame','roi'];
-// Ajuste ces échelles si tes modèles sont trop grands/petits
-const ECHELLES = {pion:1, tour:1, cavalier:1, fou:1, dame:1, roi:1};
-let modelesCharges = false, nbCharges = 0;
-
-for (const nom of NOMS) {
-  loader.load(`pieces/${nom}.glb`,
-    gltf => {
-      modeles[nom] = gltf.scene;
-      nbCharges++;
-      if (nbCharges === NOMS.length) { modelesCharges = true; majPieces3D(); }
-    },
-    undefined,
-    () => console.info(`Modèle ${nom}.glb absent → pièce procédurale utilisée.`)
-  );
-}
-
-// Pièce procédurale améliorée (secours si pas de modèle GLB)
-function creerPieceProcedurale(type, blanc) {
-  const mat = new THREE.MeshLambertMaterial({color: blanc ? 0xffffff : 0x333333});
-  const g = new THREE.Group();
-  const aj = (geo, y, x=0, z=0) => {
-    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m;
-  };
-  aj(new THREE.CylinderGeometry(0.32,0.38,0.18,24), 0.09); // socle
-  aj(new THREE.CylinderGeometry(0.22,0.28,0.12,24), 0.22); // col du socle
-  switch (type.toLowerCase()) {
-    case 'p': aj(new THREE.SphereGeometry(0.2,20,16), 0.45);
-              aj(new THREE.CylinderGeometry(0.06,0.1,0.18,12), 0.32); break;
-    case 'r': aj(new THREE.CylinderGeometry(0.2,0.26,0.55,20), 0.55);
-              aj(new THREE.CylinderGeometry(0.3,0.3,0.14,20), 0.88);
-              for (let i=0;i<4;i++) { const m = aj(new THREE.BoxGeometry(0.08,0.14,0.08), 0.98, Math.cos(i*Math.PI/2)*0.2, Math.sin(i*Math.PI/2)*0.2); }
-              break;
-    case 'n': aj(new THREE.CylinderGeometry(0.12,0.28,0.45,20), 0.48);
-              aj(new THREE.SphereGeometry(0.22,20,16), 0.82, 0, 0.1).rotation.x = 0.5;
-              aj(new THREE.ConeGeometry(0.1,0.25,12), 0.95, 0, 0.25).rotation.x = 1.2; break;
-    case 'b': aj(new THREE.ConeGeometry(0.24,0.85,20), 0.68);
-              aj(new THREE.SphereGeometry(0.1,14,12), 1.15); break;
-    case 'q': aj(new THREE.ConeGeometry(0.28,0.95,20), 0.72);
-              for (let i=0;i<6;i++)
-                aj(new THREE.SphereGeometry(0.08,10,8), 1.22, Math.cos(i*Math.PI/3)*0.2, Math.sin(i*Math.PI/3)*0.2);
-              aj(new THREE.SphereGeometry(0.11,14,12), 1.3); break;
-    case 'k': aj(new THREE.CylinderGeometry(0.18,0.28,0.62,20), 0.6);
-              aj(new THREE.BoxGeometry(0.09,0.34,0.09), 1.1);
-              aj(new THREE.BoxGeometry(0.26,0.09,0.09), 1.12); break;
-  }
-  return g;
-}
-
-let pieceMeshes = [];
-function majPieces3D() {
-  while (board3d.children.length) board3d.remove(board3d.children[0]);
-  for (let l=0;l<8;l++) for (let c=0;c<8;c++) {
-    const p = board[l][c]; if (!p) continue;
-    const blanc = estBlanc(p);
-    let m;
-    const nom = {p:'pion', r:'tour', n:'cavalier', b:'fou', q:'dame', k:'roi'}[p.toLowerCase()];
-    if (modelesCharges && modeles[nom]) {
-      m = modeles[nom].clone();
-      m.scale.setScalar(ECHELLES[nom]);
-      // Teinte les pièces : blanc mat / noir mat (fonctionne même avec textures)
-      m.traverse(o => { if (o.isMesh) {
-        o.material = o.material.clone();
-        o.material.color = new THREE.Color(blanc ? 0xffffff : 0x222222);
-        if (blanc && o.material.map) o.material.color = new THREE.Color(0xdddddd);
-      }});
-    } else {
-      m = creerPieceProcedurale(p, blanc);
-    }
-    m.position.set((c-3.5)*T, 0.1, (l-3.5)*T);
-    m.userData = {piece:true, l, c};
-    board3d.add(m);
-  }
-}
-
-let marqueurs = [];
-function majMarqueurs() {
-  marqueurs.forEach(m => scene.remove(m)); marqueurs = [];
-  if (selection) {
-    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.06,24), mats.sel);
-    s.position.set((selection.c-3.5)*T, 0.13, (selection.l-3.5)*T);
-    scene.add(s); marqueurs.push(s);
-  }
-  for (const m of coupsPossibles) {
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.06,20), mats.coup);
-    d.position.set((m.m.dc-3.5)*T, 0.13, (m.m.dl-3.5)*T);
-    scene.add(d); marqueurs.push(d);
-  }
-}
-
-// ============ INTERACTION ============
-const raycaster = new THREE.Raycaster(), souris = new THREE.Vector2();
-
-addEventListener('click', e => {
-  if (partieFinie || tour !== 'blanc' || coupEnAttente) return;
-  souris.x = (e.clientX/innerWidth)*2 - 1;
-  souris.y = -(e.clientY/innerHeight)*2 + 1;
-  raycaster.setFromCamera(souris, camera);
-  const hits = raycaster.intersectObjects(scene.children, true);
-  for (const h of hits) {
-    let obj = h.object;
-    while (obj && !obj.userData.case && !obj.userData.piece) obj = obj.parent;
-    if (!obj) continue;
-    const {l, c} = obj.userData;
-    if (obj.userData.piece) {
-      const p = board[l][c];
-      if (p && estBlanc(p)) { selection = {l, c};
-        coupsPossibles = tousLesCoups('blanc', board, roqueOK, enPassantActuel)
-          .filter(m => m.l===l && m.c===c);
-        majMarqueurs(); return; }
-    }
-    const coup = coupsPossibles.find(m => m.m.dl===l && m.m.dc===c);
-    if (coup && selection) {
-      // Promotion ? Demander la pièce choisie avant de jouer
-      const p = board[coup.l][coup.c];
-      if (p.toLowerCase() === 'p' && coup.m.dl === 0) {
-        coupEnAttente = coup;
-        document.getElementById('promo').style.display = 'block';
-        return;
-      }
-      jouerCoup(coup, 'q'); return;
-    }
-  }
-  selection = null; coupsPossibles = []; majMarqueurs();
-});
-
-function choisirPromo(piece) {
-  document.getElementById('promo').style.display = 'none';
-  if (coupEnAttente) { jouerCoup(coupEnAttente, piece); coupEnAttente = null; }
-}
-
-function jouerCoup(coup, promo) {
-  const {l, c, m} = coup;
-  const p = board[l][c];
-  const etat = appliquer(l, c, m, board, roqueOK, enPassantActuel, promo);
-  board = etat.nb; roqueOK = etat.ro2; enPassantActuel = etat.ep;
-  demiCoups = (p.toLowerCase()==='p' || m.capture) ? 0 : demiCoups+1;
-  selection = null; coupsPossibles = [];
-  majPieces3D(); majMarqueurs();
-  tour = 'noir';
-  document.getElementById('tour').textContent = "L'ordinateur réfléchit...";
-  verifierFin();
-  if (!partieFinie) setTimeout(tourIA, 500);
-}
-
-function tourIA() {
-  const coup = coupIA();
-  if (!coup) return;
-  const {l, c, m} = coup;
-  const p = board[l][c];
-  const promo = (p.toLowerCase()==='p' && m.dl===0) ? 'q' : null;
-  const etat = appliquer(l, c, m, board, roqueOK, enPassantActuel, promo||'q');
-  board = etat.nb; roqueOK = etat.ro2; enPassantActuel = etat.ep;
-  demiCoups = (p.toLowerCase()==='p' || m.capture) ? 0 : demiCoups+1;
-  tour = 'blanc';
-  majPieces3D();
-  document.getElementById('tour').textContent = "À vous de jouer (Blancs)";
-  verifierFin();
-}
-
-function verifierFin() {
-  const coups = tousLesCoups(tour, board, roqueOK, enPassantActuel);
-  const echec = roiEnEchec(tour, board);
-  const msg = document.getElementById('msg');
-  if (!coups.length) {
-    partieFinie = true;
-    msg.textContent = echec ? `Échec et mat ! ${tour==='blanc'?'Noirs':'Blancs'} gagnent.`
-                            : "Pat ! Partie nulle.";
-  } else if (demiCoups >= 100) {
-    partieFinie = true; msg.textContent = "Nulle : règle des 50 coups.";
-  } else {
-    positions[clet(board)] = (positions[clet(board)] || 0) + 1;
-    if (positions[clet(board)] >= 3) { partieFinie = true; msg.textContent = "Nulle : répétition triple."; }
-    else msg.textContent = echec ? "⚠ Échec !" : "";
-  }
-}
-
-function animate() {
-  requestAnimationFrame(animate);
-  renderer.render(scene, camera);
-}
-
-initBoard();
-majPieces3D();
-animate();
+'use strict';
+const KEY='kop-aetheria-v02';
+const defs=[
+{id:'wood',icon:'🪵',label:'Bois',building:'Scierie',emoji:'🪓',desc:'Bois pour les chantiers et les navires.'},
+{id:'stone',icon:'🪨',label:'Pierre',building:'Carrière',emoji:'⛏️',desc:'Pierre pour les fortifications.'},
+{id:'gold',icon:'🪙',label:'Or',building:'Mine d’or',emoji:'💰',desc:'Or pour financer votre royaume.'},
+{id:'food',icon:'🍖',label:'Vivres',building:'Ferme',emoji:'🌾',desc:'Vivres pour nourrir l’équipage.'},
+{id:'iron',icon:'⚙️',label:'Fer',building:'Forge',emoji:'🔨',desc:'Fer pour l’armement et la flotte.'},
+{id:'aether',icon:'💎',label:'Aether',building:'Sanctuaire',emoji:'✨',desc:'Énergie mystérieuse d’Aetheria.'}
+];
+function fresh(){return {res:{wood:250,stone:220,gold:200,food:260,iron:120,aether:50},levels:Object.fromEntries(defs.map(d=>[d.id,0])),last:Date.now(),log:['Bienvenue au Port de l’Aube !']}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||!s.res||!s.levels)return fresh();const f=fresh();for(const d of defs){f.res[d.id]=Math.max(0,Number(s.res[d.id])||0);f.levels[d.id]=Math.max(0,Math.min(100,Math.floor(Number(s.levels[d.id])||0)))}f.last=Math.min(Date.now(),Number(s.last)||Date.now());f.log=Array.isArray(s.log)?s.log.slice(0,20):f.log;return f}catch{return fresh()}}
+let state=load();
+function rate(id){return 0.12+state.levels[id]*0.22}
+function advance(){const now=Date.now(),seconds=Math.min(Math.max(0,(now-state.last)/1000),86400);for(const d of defs)state.res[d.id]+=seconds*rate(d.id);state.last=now}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));document.getElementById('saveStatus').textContent='✓ Sauvegarde locale active'}catch{document.getElementById('saveStatus').textContent='⚠ Sauvegarde indisponible sur ce navigateur'}}
+function cost(id){const lvl=state.levels[id];return {wood:Math.ceil(35*Math.pow(1.65,lvl)),stone:Math.ceil(25*Math.pow(1.65,lvl)),gold:Math.ceil(20*Math.pow(1.65,lvl))}}
+function canBuy(id){const c=cost(id);return Object.keys(c).every(k=>state.res[k]>=c[k])}
+function notify(msg){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=msg;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.remove(),3200)}
+function render(){document.getElementById('resources').innerHTML=defs.map(d=>'<div class="resource"><span>'+d.icon+' '+d.label+'</span><b>'+Math.floor(state.res[d.id]).toLocaleString('fr-FR')+'</b><span>+'+(rate(d.id)*60).toFixed(1)+'/min</span></div>').join('');
+document.getElementById('buildingGrid').innerHTML=defs.map(d=>{const c=cost(d.id),ok=canBuy(d.id);return '<article class="building"><h3>'+d.emoji+' '+d.building+' · Niv. '+state.levels[d.id]+'</h3><p>'+d.desc+'</p><p>Production : '+(rate(d.id)*60).toFixed(1)+'/min</p><p>Coût : 🪵 '+c.wood+' · 🪨 '+c.stone+' · 🪙 '+c.gold+'</p><button data-upgrade="'+d.id+'" '+(ok?'':'disabled')+'>'+(ok?'Améliorer':'Ressources insuffisantes')+'</button></article>'}).join('');
+document.getElementById('levels').textContent=defs.reduce((n,d)=>n+state.levels[d.id],0);
+document.getElementById('rate').textContent=defs.reduce((n,d)=>n+rate(d.id),0).toFixed(1)+'/s';
+document.getElementById('log').innerHTML=state.log.map(line=>'<p>⚓ '+escapeHTML(line)+'</p>').join('')}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tab(id){document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hide',el.id!==id));document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===id))}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
+document.getElementById('goBuildings').addEventListener('click',()=>tab('buildings'));
+document.getElementById('buildingGrid').addEventListener('click',e=>{const b=e.target.closest('[data-upgrade]');if(!b)return;advance();const id=b.dataset.upgrade;if(!defs.some(d=>d.id===id)||!canBuy(id)){notify('Ressources insuffisantes');render();return}for(const [k,v] of Object.entries(cost(id)))state.res[k]-=v;state.levels[id]++;const name=defs.find(d=>d.id===id).building;state.log.unshift(name+' amélioré au niveau '+state.levels[id]);state.log=state.log.slice(0,20);save();render();notify('✓ '+name+' amélioré !')});
+document.getElementById('reset').addEventListener('click',()=>{if(confirm('Effacer votre progression locale et recommencer ?')){state=fresh();save();render();notify('Nouvelle aventure commencée')}});
+advance();render();save();setInterval(()=>{advance();render();save()},1000);
 </script>
-</body>
-</html>
+</body></html>
