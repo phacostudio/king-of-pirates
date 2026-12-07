@@ -491,5 +491,14 @@ document.getElementById('dialogUpgrade').addEventListener('click',()=>{
 document.getElementById('dialogClose').addEventListener('click',closeBuilding);
 document.getElementById('buildingOverlay').addEventListener('click',e=>{if(e.target.id==='buildingOverlay')closeBuilding()});
 document.addEventListener('keydown',e=>{if(document.getElementById('buildingOverlay').hidden)return;if(e.key==='Escape')closeBuilding();if(e.key==='Tab'){const nodes=[...document.querySelectorAll('#buildingOverlay button:not(:disabled)')];if(!nodes.length)return;const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
-advance();finishJob();finishShips();finishExpeditions();finishAcademy();render();try{const lastTab=localStorage.getItem('kop-last-tab');if(lastTab)tab(lastTab)}catch{}save();setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();render();renderDialog();save()},1000);
+advance();finishJob();finishShips();finishExpeditions();finishAcademy();render();try{const lastTab=localStorage.getItem('kop-last-tab');if(lastTab)tab(lastTab)}catch{}save();/* Ne pas recréer les cartes et boutons sous le pointeur toutes les secondes :
+   cela provoquait un scintillement même sans animation CSS. */
+let deferredHoverRender=false;
+const hoverBlocksRender=()=>!!document.querySelector('.view:not(.hide) .building:hover,.view:not(.hide) button:hover,.view:not(.hide) input:hover,.view:not(.hide) select:hover,.view:not(.hide) label:hover');
+document.addEventListener('pointerout',e=>{
+ if(!deferredHoverRender)return;
+ if(e.relatedTarget&&e.relatedTarget.closest?.('.view:not(.hide) .building,.view:not(.hide) button,.view:not(.hide) input,.view:not(.hide) select,.view:not(.hide) label'))return;
+ requestAnimationFrame(()=>{if(deferredHoverRender&&!hoverBlocksRender()){deferredHoverRender=false;render();renderDialog()}});
+});
+setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();if(hoverBlocksRender())deferredHoverRender=true;else{deferredHoverRender=false;render();renderDialog()}save()},1000);
 </script></body></html>
