@@ -360,7 +360,7 @@ document.getElementById('fleetGroupsPanel').addEventListener('click',e=>{
    if(valid&&additions.length){g.members.push(...additions);changed=true;selections.forEach(input=>{input.value='0'});notify('✅ '+additions.length+' navire(s) affecté(s) à '+g.name+'.')}else if(!valid){selections.forEach(input=>{input.value=String(Math.min(Number(input.max)||0,Math.max(0,Math.floor(Number(input.value)||0))))});notify('⚠ Quantités ajustées aux navires disponibles. Vérifiez puis réessayez.')}else notify('Sélectionnez au moins un navire.');
   }
  }
- if(changed){save();renderFleetGroups(true)}
+ if(changed){save();renderFleetGroups(true);render()}
 });
 function renderNaval(){
  const queue=null;
