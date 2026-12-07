@@ -20,6 +20,12 @@
 .building:hover{transform:none;box-shadow:5px 6px 0 #0d283e}
 #fleetGroupsPanel .building{cursor:default;transition:none}
 #fleetGroupsPanel .building:hover{transform:none;box-shadow:5px 6px 0 #0d283e}
+/* Interface stable sur toutes les pages : aucun saut au passage de la souris. */
+.building,.resource,.nav button,.sea-pin,.hotspot,.action,.bottom-bar button{transition-property:background-color,border-color,color,box-shadow,opacity}
+.building:hover,.building:focus-within{transform:none}
+.hotspot:hover{transform:translate(-50%,-50%)}
+button:hover,input:hover,select:hover,.sea-pin:hover{translate:none}
+@media(hover:hover){.building:hover{box-shadow:5px 6px 0 #0d283e}}
 </style></head><body><header><div><div class="subtitle">LES CHRONIQUES D'AETHERIA</div><div class="brand">☠ KING OF PIRATES</div></div><div class="status">⚓ Capitaine · Monde persistant — prototype local</div></header><section class="resources" id="resources" aria-label="Ressources"></section><div class="layout"><nav class="nav" aria-label="Navigation"><button class="active" data-tab="island">🏝️ Mon île</button><button data-tab="control">📋 Panneau de contrôle</button><button data-tab="buildings">🏗️ Bâtiments</button><button data-tab="map">🧭 Carte maritime</button><button data-tab="crew">⚔️ Équipage</button><button data-tab="economy">📊 Économie</button><button data-tab="naval">🚢 Chantier naval</button><button data-tab="academy">🔬 Académie navale 🔒</button><button data-tab="combat">⚔️ Combats</button><button data-tab="journal">📜 Journal</button></nav><main class="main"><div id="island" class="view"><div class="island-view"><svg viewBox="0 0 1200 790" preserveAspectRatio="xMidYMid meet" class="world" role="img" aria-label="Grande île tropicale isométrique avec village pirate, forteresse, port et navires">
 <defs><linearGradient id="water" x2=".2" y2="1"><stop stop-color="#53d9d8"/><stop offset="1" stop-color="#12769f"/></linearGradient><linearGradient id="grass" x2=".5" y2="1"><stop stop-color="#b6e67e"/><stop offset="1" stop-color="#4d9b58"/></linearGradient><linearGradient id="roof" x2="0" y2="1"><stop stop-color="#f27c59"/><stop offset="1" stop-color="#ad3f4c"/></linearGradient><filter id="drop"><feDropShadow dx="0" dy="13" stdDeviation="10" flood-color="#12465b" flood-opacity=".45"/></filter></defs>
 <rect width="1200" height="790" fill="url(#water)"/>
