@@ -193,7 +193,7 @@ function renderCombat(){
  if([...own.options].some(o=>o.value===old&&!o.disabled))own.value=old;else{const opt=[...own.options].find(o=>!o.disabled);if(opt)own.value=opt.value;else own.selectedIndex=-1}
  const enemySelect=document.getElementById('combatEnemy');if(!enemySelect.options.length)enemySelect.innerHTML=enemies.map(e=>'<option value="'+e.id+'">'+e.icon+' '+e.name+'</option>').join('');
  const index=own.selectedIndex>=0?Number(own.value):-1,owned=state.ships[index],ship=owned&&shipDefs.find(d=>d.id===owned.id);
- document.getElementById('combatShipStats').textContent=ship?'❤️ Coque '+Math.ceil(owned.hp??ship.hull)+'/'+ship.hull+' · ⚔️ Attaque '+combatAttack(ship,index)+' · 🛡️ Défense '+combatDefense(ship):'Aucun navire disponible. Construisez ou réparez un navire.';
+ document.getElementById('combatShipStats').textContent=ship?'❤️ Coque '+Math.ceil(owned.hp??ship.hull)+'/'+ship.hull+' · ⚔️ Attaque '+combatAttack(ship,index)+' · 🛡️ Défense '+combatDefense(ship)+' · 🛡️ Résistance +'+Math.round((navalBonus('hull',index).hull-1)*100)+' % · 🎯 '+Math.round(navalBonus('accuracy',index).accuracy*100)+' %':'Aucun navire disponible. Construisez ou réparez un navire.';
  const enemy=enemies.find(e=>e.id===enemySelect.value)||enemies[0];
  document.getElementById('combatEnemyStats').textContent='❤️ Coque '+enemy.hp+' · ⚔️ Attaque '+enemy.attack+' · 🛡️ Défense '+enemy.defense+' · 🎁 '+Object.entries(enemy.reward).map(([id,n])=>defs.find(d=>d.id===id).icon+' '+n).join(' ');
  document.getElementById('startCombat').disabled=!ship||shipBusy(index)||(owned.hp??ship.hull)<=0;
@@ -213,7 +213,7 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  const hit=Math.random()<=navalBonus('accuracy',index).accuracy?Math.max(1,combatAttack(ship,index)-enemy.defense+Math.floor(Math.random()*7)-3):0;
  enemyHp=Math.max(0,enemyHp-hit);lines.push('Tour '+round+' : vous infligez '+hit+' dégâts.');
  if(enemyHp<=0)break;
- const retaliation=Math.max(1,enemy.attack-combatDefense(ship)+Math.floor(Math.random()*7)-3);
+ const retaliation=Math.max(1,Math.ceil((enemy.attack-combatDefense(ship)+Math.floor(Math.random()*7)-3)/navalBonus("hull",index).hull));
  hp=Math.max(0,hp-retaliation);lines.push('L’ennemi inflige '+retaliation+' dégâts.');
  }
  owned.hp=hp;const win=enemyHp<=0;
@@ -269,7 +269,7 @@ document.getElementById('launchExpedition').addEventListener('click',()=>{
  finishExpeditions();const island=islands.find(i=>i.id===selectedIsland),index=Number(document.getElementById('expeditionShip').value);
  const owned=state.ships[index],ship=owned&&shipDefs.find(d=>d.id===owned.id);
  if(!island?.reward||!ship||shipBusy(index)||index===state.flagshipIndex)return;
- const now=Date.now();state.expeditions.push({island:island.id,ship:ship.id,shipIndex:index,starts:now,ends:now+travelSeconds(island,ship)*1000});
+ const now=Date.now();state.expeditions.push({island:island.id,ship:ship.id,shipIndex:index,starts:now,ends:now+travelSeconds(island,ship,index)*1000});
  state.log.unshift('Expédition lancée vers '+island.name);state.log=state.log.slice(0,20);
  save();render();notify('🧭 Votre navire a pris la mer !')
 });
