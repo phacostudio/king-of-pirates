@@ -326,9 +326,9 @@ function finishShips(){
  return completed>0;
 }
 function maxAffordableShips(d){if(!d||!d.cost)return 0;let max=Number.MAX_SAFE_INTEGER;for(const [id,price] of Object.entries(d.cost)){if(!Number.isFinite(price)||price<=0)return 0;max=Math.min(max,Math.floor(state.res[id]/price))}const queueRoom=Math.max(0,Number.MAX_SAFE_INTEGER-queuedShipCount());const timeRoom=Math.max(0,Math.floor((Number.MAX_SAFE_INTEGER-Date.now())/(d.time*1000)));return Math.max(0,Math.min(max,queueRoom,timeRoom))}
-function renderFleetGroups(){
+function renderFleetGroups(force=false){
  const panel=document.getElementById('fleetGroupsPanel');if(!panel)return;
- if(panel.contains(document.activeElement)&&document.activeElement.matches('select,input,button'))return;
+ if(!force&&panel.contains(document.activeElement)&&document.activeElement.matches('select,input,button'))return;
  const groups=state.fleetGroups||[],assigned=new Set(groups.flatMap(g=>g.members));
  const available=state.ships.map((s,i)=>({s,i})).filter(({i})=>i!==state.flagshipIndex&&!assigned.has(i));
  const count=id=>available.filter(({s})=>s.id===id).length;
@@ -336,7 +336,7 @@ function renderFleetGroups(){
  const previousGroup=panel.querySelector('#fleetGroupPick')?.value;
  panel.innerHTML='<p>Composez vos escadrons en indiquant le nombre de navires de chaque modèle. Le navire principal reste indépendant.</p><button type="button" data-fleet-create>➕ Créer un escadron</button>'+
  groups.map(g=>'<article class="building"><h3>🚢 '+escapeHTML(g.name)+' · '+g.members.length+' navire(s)</h3><p>'+shipDefs.map(d=>{const n=g.members.filter(i=>state.ships[i]?.id===d.id).length;return n?d.icon+' '+n+' '+d.name:''}).filter(Boolean).join(' · ')+'</p><button type="button" data-fleet-remove="'+escapeHTML(g.id)+'">Dissoudre</button></article>').join('')+
- (groups.length?'<h3>⚓ Composer un escadron</h3><label>Escadron</label><select id="fleetGroupPick">'+groups.map(g=>'<option value="'+escapeHTML(g.id)+'">'+escapeHTML(g.name)+'</option>').join('')+'</select><div class="grid">'+shipDefs.map(d=>'<label class="building">'+d.icon+' '+d.name+'<br><small>Disponibles : '+count(d.id)+'</small><br><input type="number" min="0" max="'+count(d.id)+'" step="1" value="'+(draft[d.id]??'0')+'" data-fleet-count="'+d.id+'" style="width:100%;max-width:130px"><br><span style="display:inline-flex;gap:4px;flex-wrap:wrap;margin-top:6px"><button type="button" data-fleet-step="5" data-fleet-type="'+d.id+'">+5</button><button type="button" data-fleet-step="10" data-fleet-type="'+d.id+'">+10</button><button type="button" data-fleet-step="100" data-fleet-type="'+d.id+'">+100</button><button type="button" data-fleet-step="max" data-fleet-type="'+d.id+'">MAX</button></span></label>').join('')+'</div><button type="button" data-fleet-assign>➕ Affecter les quantités</button>':'<p>Créez un escadron pour commencer.</p>')+
+ (groups.length?'<h3>⚓ Composer un escadron</h3><label>Escadron</label><select id="fleetGroupPick">'+groups.map(g=>'<option value="'+escapeHTML(g.id)+'">'+escapeHTML(g.name)+'</option>').join('')+'</select><div class="grid">'+shipDefs.map(d=>'<label class="building">'+d.icon+' '+d.name+'<br><small>Disponibles : '+count(d.id)+'</small><br><input type="number" min="0" max="'+count(d.id)+'" step="1" value="'+Math.min(count(d.id),Math.max(0,Math.floor(Number(draft[d.id])||0)))+'" data-fleet-count="'+d.id+'" style="width:100%;max-width:130px"><br><span style="display:inline-flex;gap:4px;flex-wrap:wrap;margin-top:6px"><button type="button" data-fleet-step="5" data-fleet-type="'+d.id+'">+5</button><button type="button" data-fleet-step="10" data-fleet-type="'+d.id+'">+10</button><button type="button" data-fleet-step="100" data-fleet-type="'+d.id+'">+100</button><button type="button" data-fleet-step="max" data-fleet-type="'+d.id+'">MAX</button></span></label>').join('')+'</div><button type="button" data-fleet-assign>➕ Affecter les quantités</button>':'<p>Créez un escadron pour commencer.</p>')+
  groups.map(g=>shipDefs.map(d=>{const n=g.members.filter(i=>state.ships[i]?.id===d.id).length;return n?'<button type="button" data-fleet-release-type="'+d.id+'" data-fleet-release-group="'+escapeHTML(g.id)+'">↩ Retirer 1 '+escapeHTML(d.name)+' de '+escapeHTML(g.name)+' ('+n+')</button>':''}).join('')).join('');
  if(previousGroup&&[...(panel.querySelector('#fleetGroupPick')?.options||[])].some(o=>o.value===previousGroup))panel.querySelector('#fleetGroupPick').value=previousGroup;
 }
@@ -357,10 +357,10 @@ document.getElementById('fleetGroupsPanel').addEventListener('click',e=>{
   const id=document.getElementById('fleetGroupPick')?.value,g=state.fleetGroups.find(x=>x.id===id);
   if(g){const assigned=new Set(state.fleetGroups.flatMap(x=>x.members));const selections=[...document.querySelectorAll('[data-fleet-count]')];let valid=true;const additions=[];
    for(const input of selections){const n=Number(input.value);const available=state.ships.map((s,i)=>({s,i})).filter(({s,i})=>s.id===input.dataset.fleetCount&&i!==state.flagshipIndex&&!assigned.has(i));if(!Number.isSafeInteger(n)||n<0||n>available.length){valid=false;break}for(const {i} of available.slice(0,n)){additions.push(i);assigned.add(i)}}
-   if(valid&&additions.length){g.members.push(...additions);changed=true}else if(!valid)notify('⚠ Quantité supérieure aux navires disponibles.');
+   if(valid&&additions.length){g.members.push(...additions);changed=true;selections.forEach(input=>{input.value='0'});notify('✅ '+additions.length+' navire(s) affecté(s) à '+g.name+'.')}else if(!valid){selections.forEach(input=>{input.value=String(Math.min(Number(input.max)||0,Math.max(0,Math.floor(Number(input.value)||0))))});notify('⚠ Quantités ajustées aux navires disponibles. Vérifiez puis réessayez.')}else notify('Sélectionnez au moins un navire.');
   }
  }
- if(changed){save();renderFleetGroups()}
+ if(changed){save();renderFleetGroups(true)}
 });
 function renderNaval(){
  const queue=null;
