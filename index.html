@@ -109,10 +109,12 @@ function academyBatch(q){const n=academyPendingLevel(),quantity=Number(q);if(!/^
 function finishAcademy(){let changed=false;while(state.academyJob&&Date.now()>=state.academyJob.ends){state.academyLevel=Math.max(state.academyLevel,state.academyJob.level);state.academyJob=state.academyQueue.shift()||null;state.log.unshift('Académie navale niveau '+state.academyLevel+' terminée');state.log=state.log.slice(0,20);changed=true}if(changed)save()}
 
 const researchDefs=[
-['allyHull','🚢 Navires alliés','Blindage des flottes','🛡️','Résistance',.02,'wood','iron'],
+['allyHull','🚢 Navires alliés','Blindage des flottes','🛡️','Résistance',.01,'wood','iron'],
+['allyCoque','🚢 Navires alliés','Renforcement de coque','❤️','Points de coque',.02,'wood','iron'],
 ['allyGuns','🚢 Navires alliés','Artillerie des flottes','💥','Puissance',.02,'iron','gold'],
 ['allySpeed','🚢 Navires alliés','Voilure des escadres','💨','Vitesse',.015,'wood','food'],
 ['allyCargo','🚢 Navires alliés','Logistique navale','📦','Transport',.02,'wood','gold'],
+['allyAccuracy','🚢 Navires alliés','Systèmes de visée','🎯','Précision',.015,'iron','gold'],
 ['mainHull','🏴‍☠️ Navire principal','Coque du capitaine','🛡️','Résistance',.02,'wood','iron'],
 ['mainGuns','🏴‍☠️ Navire principal','Artillerie du capitaine','💥','Puissance',.02,'iron','gold'],
 ['mainHandling','🏴‍☠️ Navire principal','Manœuvres du capitaine','🧭','Maniabilité',.015,'wood','food'],
@@ -183,8 +185,8 @@ const enemies=[
 {id:'phantom',name:'Galion des Ombres',icon:'👻',hp:175,attack:19,defense:7,reward:{gold:160,aether:22}}
 ];
 let lastBattleText='';
-function navalBonus(id,index){const main=index===state.flagshipIndex;const levels=state.researchLevels||{};const get=k=>Math.max(0,Number(levels[k])||0);const commonSpeed=1+.01*get('allNavigation')+.015*get('allAether');return {hull:1+.02*get(main?'mainHull':'allyHull'),attack:1+.02*get(main?'mainGuns':'allyGuns'),speed:commonSpeed*(main?1+.015*get('mainHandling'):1+.015*get('allySpeed')),cargo:(1+.015*get('allCargo'))*(main?1+.015*get('mainGear'):1+.02*get('allyCargo')),accuracy:Math.min(.98,.8+.015*get('allAccuracy'))}} 
-function navalHull(ship,index){return Math.ceil(ship.hull*navalBonus('hull',index).hull)}
+function navalBonus(id,index){const main=index===state.flagshipIndex;const get=k=>Math.max(0,Math.min(100,Number(state.researchLevels?.[k])||0));return {hull:main?1+.02*get('mainHull'):1+.02*get('allyCoque'),armor:main?0:Math.min(.75,.01*get('allyHull')),attack:1+.02*get(main?'mainGuns':'allyGuns'),speed:(1+.01*get('allNavigation')+.015*get('allAether'))*(main?1+.015*get('mainHandling'):1+.015*get('allySpeed')),cargo:(1+.015*get('allCargo'))*(main?1+.015*get('mainGear'):1+.02*get('allyCargo')),accuracy:Math.min(.98,.8+.015*get('allAccuracy')+(main?0:.015*get('allyAccuracy')))}}
+function navalHull(ship,index){return Math.ceil(ship.hull*navalBonus(null,index).hull)}
 function combatAttack(ship,index){return Math.ceil((({skiff:10,sloop:19,brig:29})[ship.id]||10)*navalBonus('attack',index).attack)}
 function combatDefense(ship){return ({skiff:2,sloop:5,brig:9})[ship.id]||2}
 function renderCombat(){
@@ -213,7 +215,7 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  const hit=Math.random()<=navalBonus('accuracy',index).accuracy?Math.max(1,combatAttack(ship,index)-enemy.defense+Math.floor(Math.random()*7)-3):0;
  enemyHp=Math.max(0,enemyHp-hit);lines.push('Tour '+round+' : vous infligez '+hit+' dégâts.');
  if(enemyHp<=0)break;
- const retaliation=Math.max(1,Math.ceil((enemy.attack-combatDefense(ship)+Math.floor(Math.random()*7)-3)/navalBonus("hull",index).hull));
+ const retaliation=Math.max(1,Math.ceil((enemy.attack-combatDefense(ship)+Math.floor(Math.random()*7)-3)*(1-navalBonus(null,index).armor)));
  hp=Math.max(0,hp-retaliation);lines.push('L’ennemi inflige '+retaliation+' dégâts.');
  }
  owned.hp=hp;const win=enemyHp<=0;
@@ -304,7 +306,7 @@ function renderNaval(){
  if(!editing)catalog.innerHTML=shipDefs.map(d=>{
  const raw=values[d.id]??'1',qty=Number(raw),valid=Number.isSafeInteger(qty)&&qty>0;
  const ok=valid&&canBuildShip(d,qty)&&Number.isSafeInteger(total+qty)&&Number.isFinite(Date.now()+d.time*1000*(total+qty));const maxShips=maxAffordableShips(d);
- return '<article class="building"><div class="ship-icon">'+d.icon+'</div><h3>'+d.name+'</h3><p>'+d.desc+'</p><p>❤️ Coque : '+d.hull+' · 💨 Vitesse : '+d.speed+' · 📦 Cargaison : '+d.cargo+'</p><p>🛡️ Résistance : +'+Math.round((navalBonus(null,-1).hull-1)*100)+' % · ❤️ Coque effective : '+navalHull(d,-1)+' · ⚔️ Attaque : '+combatAttack(d,-1)+' · 💨 Vitesse effective : '+(d.speed*navalBonus(null,-1).speed).toFixed(2)+' · 📦 Transport effectif : '+Math.ceil(d.cargo*navalBonus(null,-1).cargo)+' · 🎯 Précision : '+Math.round(navalBonus(null,-1).accuracy*100)+' %</p><p>⏱️ '+d.time+' s par navire</p><p>Coût unitaire : '+shipCosts(d)+'</p><label for="quantity-'+d.id+'">Quantité de navires</label><input id="quantity-'+d.id+'" data-quantity="'+d.id+'" type="number" min="1" step="1" value="'+raw+'" style="width:75%;padding:9px;border-radius:8px;margin:6px 0;background:#153e58;color:white;border:1px solid #d5a15b"><button type="button" data-ship-max="'+d.id+'" '+(maxShips?'':'disabled')+' style="margin-left:6px">MAX</button><p>Coût total : '+(valid?Object.entries(d.cost).map(([id,n])=>defs.find(x=>x.id===id).icon+' '+(n*qty).toLocaleString('fr-FR')).join(' · '):'Quantité invalide')+'</p><p>Durée de la commande : '+(valid?(d.time*qty).toLocaleString('fr-FR')+' s':'—')+'</p><button data-ship="'+d.id+'" '+(!ok?'disabled':'')+'>'+(ok?'⚒️ Construire '+qty.toLocaleString('fr-FR')+' navire(s)':'Quantité invalide ou ressources insuffisantes')+'</button></article>'
+ return '<article class="building"><div class="ship-icon">'+d.icon+'</div><h3>'+d.name+'</h3><p>'+d.desc+'</p><p>❤️ Coque : '+navalHull(d,-1)+' · 💨 Vitesse : '+(d.speed*navalBonus(null,-1).speed).toFixed(2)+' · 📦 Cargaison : '+Math.ceil(d.cargo*navalBonus(null,-1).cargo)+'</p><p>❤️ Coque effective : +'+(navalHull(d,-1)-d.hull)+' PV · 🛡️ Résistance : '+Math.round(navalBonus(null,-1).armor*100)+' % de dégâts en moins · ⚔️ Attaque : '+combatAttack(d,-1)+' · 🎯 Précision : '+Math.round(navalBonus(null,-1).accuracy*100)+' %</p><p>⏱️ '+d.time+' s par navire</p><p>Coût unitaire : '+shipCosts(d)+'</p><label for="quantity-'+d.id+'">Quantité de navires</label><input id="quantity-'+d.id+'" data-quantity="'+d.id+'" type="number" min="1" step="1" value="'+raw+'" style="width:75%;padding:9px;border-radius:8px;margin:6px 0;background:#153e58;color:white;border:1px solid #d5a15b"><button type="button" data-ship-max="'+d.id+'" '+(maxShips?'':'disabled')+' style="margin-left:6px">MAX</button><p>Coût total : '+(valid?Object.entries(d.cost).map(([id,n])=>defs.find(x=>x.id===id).icon+' '+(n*qty).toLocaleString('fr-FR')).join(' · '):'Quantité invalide')+'</p><p>Durée de la commande : '+(valid?(d.time*qty).toLocaleString('fr-FR')+' s':'—')+'</p><button data-ship="'+d.id+'" '+(!ok?'disabled':'')+'>'+(ok?'⚒️ Construire '+qty.toLocaleString('fr-FR')+' navire(s)':'Quantité invalide ou ressources insuffisantes')+'</button></article>'
  }).join('');
  const main=state.flagshipIndex,ownedMain=main===null?null:state.ships[main],mainDef=ownedMain&&shipDefs.find(d=>d.id===ownedMain.id),upgrade=flagshipUpgradeCost();
  renderFlagshipWorkshop();
