@@ -82,7 +82,8 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||!s.res|
 const shipDefs=[
 {id:'skiff',name:'Barque des Brumes',icon:'🛶',desc:'Éclaireur léger pour les premières expéditions.',speed:8,hull:35,cargo:20,time:25,cost:{wood:80,food:35,gold:25}},
 {id:'sloop',name:'Sloop de l’Aube',icon:'⛵',desc:'Navire rapide et polyvalent pour une petite équipe.',speed:6,hull:90,cargo:65,time:65,cost:{wood:180,iron:65,food:70,gold:90}},
-{id:'brig',name:'Brigantin d’Aetheria',icon:'🚢',desc:'Bâtiment robuste destiné aux futures flottes.',speed:4,hull:180,cargo:140,time:120,cost:{wood:350,iron:140,food:110,gold:200,aether:35}}
+{id:'brig',name:'Brigantin d’Aetheria',icon:'🚢',desc:'Bâtiment robuste destiné aux futures flottes.',speed:4,hull:180,cargo:140,time:120,cost:{wood:350,iron:140,food:110,gold:200,aether:35}},
+{id:'galleon',name:'Galion',icon:'🏴‍☠️',desc:'Grand navire de guerre et de transport, puissant mais plus lent.',speed:3,hull:320,cargo:260,time:220,cost:{wood:700,iron:320,food:190,gold:450,aether:90}}
 ];
 const islands=[
 {id:'dawn',name:'Port de l’Aube',x:19,y:56,icon:'🏰',distance:0,desc:'Votre île principale, refuge de votre équipage.',reward:null},
@@ -187,8 +188,8 @@ const enemies=[
 let lastBattleText='';
 function navalBonus(id,index){const main=index===state.flagshipIndex;const get=k=>Math.max(0,Math.min(100,Number(state.researchLevels?.[k])||0));return {hull:main?1+.02*get('mainHull'):1+.02*get('allyCoque'),armor:main?0:Math.min(.75,.01*get('allyHull')),attack:1+.02*get(main?'mainGuns':'allyGuns'),speed:(1+.01*get('allNavigation')+.015*get('allAether'))*(main?1+.015*get('mainHandling'):1+.015*get('allySpeed')),cargo:(1+.015*get('allCargo'))*(main?1+.015*get('mainGear'):1+.02*get('allyCargo')),accuracy:Math.min(.98,.8+.015*get('allAccuracy')+(main?0:.015*get('allyAccuracy')))}}
 function navalHull(ship,index){return Math.ceil(ship.hull*navalBonus(null,index).hull)}
-function combatAttack(ship,index){return Math.ceil((({skiff:10,sloop:19,brig:29})[ship.id]||10)*navalBonus('attack',index).attack)}
-function combatDefense(ship){return ({skiff:2,sloop:5,brig:9})[ship.id]||2}
+function combatAttack(ship,index){return Math.ceil((({skiff:10,sloop:19,brig:29,galleon:45})[ship.id]||10)*navalBonus('attack',index).attack)}
+function combatDefense(ship){return ({skiff:2,sloop:5,brig:9,galleon:15})[ship.id]||2}
 function renderCombat(){
  const own=document.getElementById('combatShip');if(!own)return;
  const old=own.value;own.innerHTML=state.ships.map((s,i)=>{const d=shipDefs.find(x=>x.id===s.id),busy=shipBusy(i),hp=Math.max(0,s.hp??d.hull);return '<option value="'+i+'" '+(busy||hp<=0?'disabled':'')+'>'+d.icon+' '+d.name+' #'+(i+1)+' · '+Math.ceil(hp)+'/'+d.hull+' PV'+(busy?' (en mer)':'')+'</option>'}).join('');
