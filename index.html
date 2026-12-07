@@ -159,7 +159,7 @@ renderControlPanel();document.getElementById('levels').textContent=defs.reduce((
 document.getElementById('rate').textContent=defs.reduce((n,d)=>n+rate(d.id),0).toFixed(1)+'/s';
 document.getElementById('log').innerHTML=state.log.map(line=>'<p>⚓ '+escapeHTML(line)+'</p>').join('');renderEconomy();renderNaval();renderExploration();renderCombat()}
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function tab(id){if(id==='academy'&&state.academyLevel===0&&document.getElementById('academy').classList.contains('hide')){}document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hide',el.id!==id));document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===id))}
+function tab(id){if(!document.getElementById(id)?.classList.contains('view'))return;document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hide',el.id!==id));document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===id));try{localStorage.setItem('kop-last-tab',id)}catch{}}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
 document.getElementById('goBuildings').addEventListener('click',()=>tab('buildings'));document.querySelectorAll('[data-site]').forEach(b=>b.addEventListener('click',()=>{const id=({Scierie:'wood',Ferme:'food',Forge:'iron',Forteresse:'stone',Port:'gold'})[b.dataset.site];openBuilding(id)}));
 function orderBuildingLevels(id,quantity){
@@ -450,5 +450,5 @@ document.getElementById('dialogUpgrade').addEventListener('click',()=>{
 document.getElementById('dialogClose').addEventListener('click',closeBuilding);
 document.getElementById('buildingOverlay').addEventListener('click',e=>{if(e.target.id==='buildingOverlay')closeBuilding()});
 document.addEventListener('keydown',e=>{if(document.getElementById('buildingOverlay').hidden)return;if(e.key==='Escape')closeBuilding();if(e.key==='Tab'){const nodes=[...document.querySelectorAll('#buildingOverlay button:not(:disabled)')];if(!nodes.length)return;const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
-advance();finishJob();finishShips();finishExpeditions();finishAcademy();render();save();setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();render();renderDialog();save()},1000);
+advance();finishJob();finishShips();finishExpeditions();finishAcademy();render();try{const lastTab=localStorage.getItem('kop-last-tab');if(lastTab)tab(lastTab)}catch{}save();setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();render();renderDialog();save()},1000);
 </script></body></html>
