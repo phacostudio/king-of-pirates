@@ -78,7 +78,7 @@ const defs=[
 {id:'aether',icon:'💎',label:'Cristaux mystiques',building:'Sanctuaire',emoji:'✨',desc:'Cristaux chargés d’énergie d’Aether.'}
 ];
 function fresh(){return {res:{wood:250,stone:220,gold:200,food:260,iron:120,aether:50},levels:Object.fromEntries(defs.map(d=>[d.id,0])),last:Date.now(),log:['Bienvenue au Port de l’Aube !'],job:null,ships:[],shipQueue:[],expeditions:[],discovered:['dawn'],battles:[],economy:Object.fromEntries(defs.map(d=>[d.id,100]))}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||!s.res||!s.levels)return fresh();const f=fresh();for(const d of defs){f.res[d.id]=Math.max(0,Number(s.res[d.id])||0);f.levels[d.id]=Math.max(0,Math.min(100,Math.floor(Number(s.levels[d.id])||0)))}f.last=Math.min(Date.now(),Number(s.last)||Date.now());f.log=Array.isArray(s.log)?s.log.slice(0,20):f.log;f.job=s.job&&defs.some(d=>d.id===s.job.id)&&Number.isFinite(s.job.ends)&&Number.isFinite(s.job.starts)?s.job:null;f.ships=Array.isArray(s.ships)?s.ships.filter(x=>shipDefs.some(d=>d.id===x.id)).slice(0,200).map(x=>({...x,hp:Math.max(0,Math.min(shipDefs.find(d=>d.id===x.id).hull,Number(x.hp??shipDefs.find(d=>d.id===x.id).hull)))})):[];f.battles=Array.isArray(s.battles)?s.battles.slice(0,15):[];f.shipQueue=Array.isArray(s.shipQueue)?s.shipQueue.filter(x=>shipDefs.some(d=>d.id===x.id)&&Number.isFinite(x.ends)).slice(0,100):[];f.expeditions=Array.isArray(s.expeditions)?s.expeditions.filter(x=>islands.some(i=>i.id===x.island)&&shipDefs.some(d=>d.id===x.ship)&&Number.isFinite(x.ends)).slice(0,20):[];f.discovered=Array.isArray(s.discovered)?[...new Set(['dawn',...s.discovered.filter(id=>islands.some(i=>i.id===id))])]:['dawn'];f.economy=Object.fromEntries(defs.map(d=>[d.id,Math.max(0,Math.min(100,Number(s.economy?.[d.id]??100)||0))]));return f}catch{return fresh()}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s||!s.res||!s.levels)return fresh();const f=fresh();for(const d of defs){f.res[d.id]=Math.max(0,Number(s.res[d.id])||0);f.levels[d.id]=Math.max(0,Math.min(100,Math.floor(Number(s.levels[d.id])||0)))}f.last=Math.min(Date.now(),Number(s.last)||Date.now());f.log=Array.isArray(s.log)?s.log.slice(0,20):f.log;f.job=s.job&&defs.some(d=>d.id===s.job.id)&&Number.isFinite(s.job.ends)&&Number.isFinite(s.job.starts)?s.job:null;f.ships=Array.isArray(s.ships)?s.ships.filter(x=>shipDefs.some(d=>d.id===x.id)).map(x=>({...x,hp:Math.max(0,Math.min(shipDefs.find(d=>d.id===x.id).hull,Number(x.hp??shipDefs.find(d=>d.id===x.id).hull)))})):[];f.battles=Array.isArray(s.battles)?s.battles.slice(0,15):[];f.shipQueue=Array.isArray(s.shipQueue)?s.shipQueue.filter(x=>shipDefs.some(d=>d.id===x.id)&&Number.isFinite(x.ends)&&Number.isFinite(x.starts)).map(x=>({...x,count:Number.isSafeInteger(x.count)&&x.count>0?x.count:1})):[];f.expeditions=Array.isArray(s.expeditions)?s.expeditions.filter(x=>islands.some(i=>i.id===x.island)&&shipDefs.some(d=>d.id===x.ship)&&Number.isFinite(x.ends)).slice(0,20):[];f.discovered=Array.isArray(s.discovered)?[...new Set(['dawn',...s.discovered.filter(id=>islands.some(i=>i.id===id))])]:['dawn'];f.economy=Object.fromEntries(defs.map(d=>[d.id,Math.max(0,Math.min(100,Number(s.economy?.[d.id]??100)||0))]));return f}catch{return fresh()}}
 const shipDefs=[
 {id:'skiff',name:'Barque des Brumes',icon:'🛶',desc:'Éclaireur léger pour les premières expéditions.',speed:8,hull:35,cargo:20,time:25,cost:{wood:80,food:35,gold:25}},
 {id:'sloop',name:'Sloop de l’Aube',icon:'⛵',desc:'Navire rapide et polyvalent pour une petite équipe.',speed:6,hull:90,cargo:65,time:65,cost:{wood:180,iron:65,food:70,gold:90}},
@@ -209,53 +209,54 @@ document.getElementById('launchExpedition').addEventListener('click',()=>{
  state.log.unshift('Expédition lancée vers '+island.name);state.log=state.log.slice(0,20);
  save();render();notify('🧭 Votre navire a pris la mer !')
 });
-/* Chantier naval — commandes en série et file chronologique persistante. */
-const MAX_SHIP_QUEUE=100;
+/* Chantier naval : lots compacts, sans limite arbitraire de quantité. */
 function shipCosts(ship){return Object.entries(ship.cost).map(([id,n])=>defs.find(d=>d.id===id).icon+' '+n).join(' · ')}
 function canBuildShip(ship,quantity=1){return Object.entries(ship.cost).every(([id,n])=>state.res[id]>=n*quantity)}
+function queuedShipCount(){return state.shipQueue.reduce((sum,b)=>sum+b.count,0)}
 function finishShips(){
- let changed=false;
- while(state.shipQueue.length&&Date.now()>=state.shipQueue[0].ends){
- const done=state.shipQueue.shift(),ship=shipDefs.find(d=>d.id===done.id);
- if(!ship)continue;
- state.ships.push({id:ship.id,built:done.ends,hp:ship.hull});
- state.log.unshift('Navire terminé : '+ship.name);state.log=state.log.slice(0,20);changed=true;
+ let completed=0;const now=Date.now();
+ while(state.shipQueue.length){
+ const batch=state.shipQueue[0],ship=shipDefs.find(d=>d.id===batch.id);
+ if(!ship){state.shipQueue.shift();continue}
+ const elapsed=Math.floor((now-batch.starts)/(ship.time*1000));
+ const due=Math.min(batch.count,Math.max(0,elapsed));
+ if(!due)break;
+ for(let i=0;i<due;i++)state.ships.push({id:ship.id,built:batch.starts+(i+1)*ship.time*1000,hp:ship.hull});
+ batch.count-=due;batch.starts+=due*ship.time*1000;completed+=due;
+ if(!batch.count)state.shipQueue.shift();
  }
- if(changed){save();notify('🚢 De nouveaux navires ont rejoint votre flotte !')}
- return changed;
+ if(completed){state.log.unshift(completed+' navire(s) terminé(s)');state.log=state.log.slice(0,20);save();notify('🚢 '+completed+' navire(s) rejoignent votre flotte !')}
+ return completed>0;
 }
 function renderNaval(){
  const queue=document.getElementById('navalQueue');if(!queue)return;
  const active=state.shipQueue[0],ship=active&&shipDefs.find(d=>d.id===active.id),now=Date.now();
- const total=state.shipQueue.length,remaining=active?Math.max(0,Math.ceil((state.shipQueue[total-1].ends-now)/1000)):0;
- queue.innerHTML=ship?'<h3>⚒️ Construction en cours : '+ship.icon+' '+ship.name+'</h3><p>Temps restant pour ce navire : '+Math.max(0,Math.ceil((active.ends-now)/1000))+' s</p><p>🚢 '+total+' navire(s) dans la file · fin de la file dans '+remaining+' s</p><div class="progress-track"><div class="progress-fill" style="width:'+Math.min(100,Math.max(0,100-(active.ends-now)/Math.max(1,active.ends-active.starts)*100))+'%"></div></div><p>À suivre : '+state.shipQueue.slice(1,6).map(j=>shipDefs.find(d=>d.id===j.id)?.name||'Navire').join(' → ')+(total>6?' …':'')+'</p>':'<h3>⚓ Cale de construction libre</h3><p>Choisissez un plan et une quantité pour lancer une production en série.</p>';
+ const total=queuedShipCount(),remaining=active?Math.max(0,Math.ceil((state.shipQueue[state.shipQueue.length-1].ends-now)/1000)):0;
+ queue.innerHTML=ship?'<h3>⚒️ Construction en cours : '+ship.icon+' '+ship.name+'</h3><p>Temps restant pour ce navire : '+Math.max(0,Math.ceil((active.starts+ship.time*1000-now)/1000))+' s</p><p>🚢 '+total.toLocaleString('fr-FR')+' navire(s) dans la file · fin prévue dans '+remaining.toLocaleString('fr-FR')+' s</p><div class="progress-track"><div class="progress-fill" style="width:'+Math.min(100,Math.max(0,(now-active.starts)/(ship.time*1000)*100))+'%"></div></div><p>Lots en attente : '+state.shipQueue.slice(0,5).map(j=>j.count+' × '+(shipDefs.find(d=>d.id===j.id)?.name||'Navire')).join(' → ')+(state.shipQueue.length>5?' …':'')+'</p>':'<h3>⚓ Cale de construction libre</h3><p>Choisissez un plan et une quantité pour lancer une production en série.</p>';
  const catalog=document.getElementById('navalCatalog');
- // Ne jamais remplacer un champ en cours de saisie : le rafraîchissement
- // automatique toutes les secondes faisait perdre le curseur sur mobile.
  const editing=catalog.contains(document.activeElement)&&document.activeElement.matches('[data-quantity]');
  const values=Object.fromEntries([...catalog.querySelectorAll('[data-quantity]')].map(el=>[el.dataset.quantity,el.value]));
  if(!editing)catalog.innerHTML=shipDefs.map(d=>{
- const qty=Math.max(1,Math.min(50,Math.floor(Number(values[d.id])||1)));
- const available=MAX_SHIP_QUEUE-total,ok=qty<=available&&canBuildShip(d,qty);
- return '<article class="building"><div class="ship-icon">'+d.icon+'</div><h3>'+d.name+'</h3><p>'+d.desc+'</p><p>❤️ Coque : '+d.hull+' · 💨 Vitesse : '+d.speed+' · 📦 Cargaison : '+d.cargo+'</p><p>⏱️ '+d.time+' s par navire</p><p>Coût unitaire : '+shipCosts(d)+'</p><label for="quantity-'+d.id+'">Quantité (1 à 50)</label><input id="quantity-'+d.id+'" data-quantity="'+d.id+'" type="number" min="1" max="50" step="1" value="'+qty+'" style="width:100%;padding:9px;border-radius:8px;margin:6px 0;background:#153e58;color:white;border:1px solid #d5a15b"><p>Coût total : '+Object.entries(d.cost).map(([id,n])=>defs.find(x=>x.id===id).icon+' '+(n*qty)).join(' · ')+'</p><p>Durée de la commande : '+(d.time*qty)+' s</p><button data-ship="'+d.id+'" '+(!ok?'disabled':'')+'>'+(available<qty?'File pleine (max. '+MAX_SHIP_QUEUE+')':!canBuildShip(d,qty)?'Ressources insuffisantes':'⚒️ Construire '+qty+' navire(s)')+'</button></article>'
+ const raw=values[d.id]??'1',qty=Number(raw),valid=Number.isSafeInteger(qty)&&qty>0;
+ const ok=valid&&canBuildShip(d,qty)&&Number.isSafeInteger(total+qty)&&Number.isFinite(Date.now()+d.time*1000*(total+qty));
+ return '<article class="building"><div class="ship-icon">'+d.icon+'</div><h3>'+d.name+'</h3><p>'+d.desc+'</p><p>❤️ Coque : '+d.hull+' · 💨 Vitesse : '+d.speed+' · 📦 Cargaison : '+d.cargo+'</p><p>⏱️ '+d.time+' s par navire</p><p>Coût unitaire : '+shipCosts(d)+'</p><label for="quantity-'+d.id+'">Quantité de navires</label><input id="quantity-'+d.id+'" data-quantity="'+d.id+'" type="number" min="1" step="1" value="'+raw+'" style="width:100%;padding:9px;border-radius:8px;margin:6px 0;background:#153e58;color:white;border:1px solid #d5a15b"><p>Coût total : '+(valid?Object.entries(d.cost).map(([id,n])=>defs.find(x=>x.id===id).icon+' '+(n*qty).toLocaleString('fr-FR')).join(' · '):'Quantité invalide')+'</p><p>Durée de la commande : '+(valid?(d.time*qty).toLocaleString('fr-FR')+' s':'—')+'</p><button data-ship="'+d.id+'" '+(!ok?'disabled':'')+'>'+(ok?'⚒️ Construire '+qty.toLocaleString('fr-FR')+' navire(s)':'Quantité invalide ou ressources insuffisantes')+'</button></article>'
  }).join('');
-
  const counts=Object.fromEntries(shipDefs.map(d=>[d.id,state.ships.filter(x=>x.id===d.id).length]));
- document.getElementById('navalFleet').innerHTML=shipDefs.map(d=>'<article class="building"><h3>'+d.icon+' '+d.name+'</h3><p>Possédés : <strong>'+counts[d.id]+'</strong></p><p>En construction : '+state.shipQueue.filter(x=>x.id===d.id).length+'</p><p>Coque '+d.hull+' · Vitesse '+d.speed+' · Cargaison '+d.cargo+'</p></article>').join('');
+ document.getElementById('navalFleet').innerHTML=shipDefs.map(d=>'<article class="building"><h3>'+d.icon+' '+d.name+'</h3><p>Possédés : <strong>'+counts[d.id].toLocaleString('fr-FR')+'</strong></p><p>En construction : '+state.shipQueue.filter(x=>x.id===d.id).reduce((n,x)=>n+x.count,0).toLocaleString('fr-FR')+'</p><p>Coque '+d.hull+' · Vitesse '+d.speed+' · Cargaison '+d.cargo+'</p></article>').join('');
 }
 document.getElementById('navalCatalog').addEventListener('change',e=>{if(e.target.matches('[data-quantity]'))renderNaval()});
 document.getElementById('navalCatalog').addEventListener('click',e=>{
  const button=e.target.closest('[data-ship]');if(!button)return;
  advance();finishShips();const ship=shipDefs.find(d=>d.id===button.dataset.ship);
  if(!ship)return;
- const raw=document.querySelector('[data-quantity="'+ship.id+'"]')?.value;
- const quantity=Number(raw);
- if(!Number.isInteger(quantity)||quantity<1||quantity>50||state.shipQueue.length+quantity>MAX_SHIP_QUEUE||!canBuildShip(ship,quantity)){
- render();notify('Quantité invalide, file pleine ou ressources insuffisantes');return;
+ const quantity=Number(document.querySelector('[data-quantity="'+ship.id+'"]')?.value);
+ const last=state.shipQueue[state.shipQueue.length-1],start=Math.max(Date.now(),last?.ends||0),ends=start+ship.time*1000*quantity;
+ if(!Number.isSafeInteger(quantity)||quantity<1||!Number.isFinite(ends)||!Number.isSafeInteger(queuedShipCount()+quantity)||!canBuildShip(ship,quantity)){
+ render();notify('Quantité invalide ou ressources insuffisantes');return;
  }
  for(const [id,n] of Object.entries(ship.cost))state.res[id]-=n*quantity;
- const now=Date.now();let nextStart=Math.max(now,state.shipQueue.length?state.shipQueue[state.shipQueue.length-1].ends:now);
- for(let i=0;i<quantity;i++){state.shipQueue.push({id:ship.id,starts:nextStart,ends:nextStart+ship.time*1000});nextStart+=ship.time*1000}
+ if(last&&last.id===ship.id){last.count+=quantity;last.ends=ends}
+ else state.shipQueue.push({id:ship.id,count:quantity,starts:start,ends});
  state.log.unshift('Commande navale : '+quantity+' × '+ship.name);state.log=state.log.slice(0,20);
  save();render();notify('⚓ '+quantity+' navire(s) ajoutés à la file !')
 });
