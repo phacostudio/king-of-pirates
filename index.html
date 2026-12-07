@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Échecs 3D</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #222; font-family: sans-serif; }
+  #info { position: absolute; top: 10px; left: 10px; color: #fff;
+          background: rgba(0,0,0,.6); padding: 10px 15px; border-radius: 8px; }
+  #msg { color: #ffdd55; font-weight: bold; }
+  button { margin-top: 8px; padding: 6px 12px; cursor: pointer; }
+  /* Fenêtre de promotion */
+  #promo { display: none; position: absolute; top: 50%; left: 50%;
+           transform: translate(-50%,-50%); background: #fff;
+           padding: 20px; border-radius: 10px; text-align: center; z-index: 10; }
+  #promo button { font-size: 28px; margin: 5px; padding: 10px 15px; }
+</style>
+</head>
+<body>
+<div id="info">
+  <div id="tour">À vous de jouer (Blancs)</div>
+  <div id="msg"></div>
+  <button onclick="location.reload()">Nouvelle partie</button>
+</div>
+
+<!-- Fenêtre de choix de la promotion -->
+<div id="promo">
+  <p>Promouvoir le pion en :</p>
+  <button onclick="choisirPromo('q')">♛ Dame</button>
+  <button onclick="choisirPromo('r')">♜ Tour</button>
+  <button onclick="choisirPromo('b')">♝ Fou</button>
+  <button onclick="choisirPromo('n')">♞ Cavalier</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+// ============ ÉTAT DU JEU ============
+let board, tour, demiCoups, positions;
+let selection = null, coupsPossibles = [];
+let partieFinie = false;
+let roqueOK, enPassantActuel = null;
+let coupEnAttente = null; // coup de promotion en attente de choix
+
+function initBoard() {
+  board = [
+    ['r','n','b','q','k','b','n','r'],
+    ['p','p','p','p','p','p','p','p'],
+    [null,null,null,null,null,null,null,null],
+    [null,null,null,null,null,null,null,null],
+    [null,null,null,null,null,null,null,null],
+    [null,null,null,null,null,null,null,null],
+    ['P','P','P','P','P','P','P','P'],
+    ['R','N','B','Q','K','B','N','R']
+  ];
+  tour = 'blanc'; demiCoups = 0; positions = {};
+  positions[clet(board)] = 1;
+  partieFinie = false;
+  roqueOK = {'blancK':true,'blancQ':true,'noirK':true,'noirQ':true};
+  enPassantActuel = null;
+}
+const estBlanc = p => p && p === p.toUpperCase();
+const couleur = p => estBlanc(p) ? 'blanc' : 'noir';
+const clet = b => b.map(r => r.map(c => c || '.').join('')).join('|');
+
+// ============ GÉNÉRATION DES COUPS ============
+function dansPlateau(l, c) { return l >= 0 && l < 8 && c >= 0 && c < 8; }
+
+function coupsBruts(l, c, b, roqueOK, enPassant) {
+  const p = b[l][c]; if (!p) return [];
+  const res = [], blanc = estBlanc(p), t = p.toLowerCase();
+  const ajouter = (ll, cc, extra) => {
+    if (dansPlateau(ll, cc) && !(b[ll][cc] && couleur(b[ll][cc]) === (blanc?'blanc':'noir')))
+      res.push(Object.assign({dl:ll, dc:cc, capture:b[ll][cc]}, extra||{}));
+  };
+  const dir = blanc ? -1 : 1;
+  if (t === 'p') {
+    if (!b[l+dir][c]) {
+      ajouter(l+dir, c);
+      const depart = blanc ? 6 : 1;
+      if (l === depart && !b[l+2*dir][c]) ajouter(l+2*dir, c, {double:true});
+    }
+    for (const dc of [-1, 1]) {
+      ajouter(l+dir, c+dc);
+      if (enPassant && enPassant.l === l+dir && enPassant.c === c+dc && !b[l+dir][c+dc])
+        res.push({dl:l+dir, dc:c+dc, enPassant:true, capture: blanc?'p':'P'});
+    }
+  } else if (t === 'n') {
+    for (const [dl,dc] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]) ajouter(l+dl, c+dc);
+  } else if (t === 'k') {
+    for (let dl=-1; dl<=1; dl++) for (let dc=-1; dc<=1; dc++) if (dl||dc) ajouter(l+dl, c+dc);
+    const adv = blanc ? 'noir' : 'blanc';
+    if (roqueOK[blanc?'blancK':'noirK'] && !b[l][5] && !b[l][6]
+        && b[l][7].toLowerCase() === 'r'
+        && !enEchec(l,4,adv,b) && !enEchec(l,5,adv,b) && !enEchec(l,6,adv,b))
+      res.push({dl:l, dc:6, roque:'K'});
+    if (roqueOK[blanc?'blancQ':'noirQ'] && !b[l][1] && !b[l][2] && !b[l][3]
+        && b[l][0].toLowerCase() === 'r'
+        && !enEchec(l,4,adv,b) && !enEchec(l,3,adv,b) && !enEchec(l,2,adv,b))
+      res.push({dl:l, dc:2, roque:'Q'});
+  } else {
+    const dirs = t === 'r' ? [[1,0],[-1,0],[0,1],[0,-1]]
+               : t === 'b' ? [[1,1],[1,-1],[-1,1],[-1,-1]]
+               : [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+    for (const [dl,dc] of dirs) {
+      let ll = l+dl, cc = c+dc;
+      while (dansPlateau(ll,cc)) {
+        if (b[ll][cc]) { ajouter(ll,cc); break; }
+        ajouter(ll,cc); ll += dl; cc += dc;
+      }
+    }
+  }
+  return res;
+}
+
+function roiEnEchec(col, b) {
+  const roi = col === 'blanc' ? 'K' : 'k';
+  for (let l=0;l<8;l++) for (let c=0;c<8;c++)
+    if (b[l][c] === roi) return enEchec(l, c, col==='blanc'?'noir':'blanc', b);
+  return false;
+}
+
+function enEchec(l, c, attaquant, b) {
+  for (let ll=0;ll<8;ll++) for (let cc=0;cc<8;cc++) {
+    const p = b[ll][cc];
+    if (!p || couleur(p) !== attaquant) continue;
+    if (coupsBruts(ll,cc,b,{},null).some(m => m.dl===l && m.dc===c)) return true;
+  }
+  return false;
+}
+
+function coupsLegaux(l, c, b, roqueOK, enPassant) {
+  const p = b[l][c];
+  return coupsBruts(l, c, b, roqueOK, enPassant).filter(m => {
+    const {nb} = appliquer(l, c, m, b, roqueOK, enPassant, 'q');
+    return !roiEnEchec(couleur(p), nb);
+  });
+}
+
+// Applique un coup. promo = pièce choisie si promotion ('q','r','b','n')
+function appliquer(l, c, m, b, roqueOK, enPassant, promo) {
+  const nb = b.map(r => r.slice());
+  const p = nb[l][c], blanc = estBlanc(p);
+  const ro2 = Object.assign({}, roqueOK);
+  if (m.roque === 'K') { nb[l][5] = nb[l][7]; nb[l][7] = null; }
+  if (m.roque === 'Q') { nb[l][3] = nb[l][0]; nb[l][0] = null; }
+  nb[m.dl][m.dc] = p; nb[l][c] = null;
+  if (m.enPassant) nb[l][m.dc] = null;
+  if (p.toLowerCase() === 'p' && (m.dl === 0 || m.dl === 7))
+    nb[m.dl][m.dc] = blanc ? promo.toUpperCase() : promo;
+  if (p === 'K') { ro2['blancK'] = ro2['blancQ'] = false; }
+  if (p === 'k') { ro2['noirK'] = ro2['noirQ'] = false; }
+  const maj = (ll, cc, key) => { if (l===ll && c===cc) ro2[key] = false; };
+  maj(7,0,'blancQ'); maj(7,7,'blancK'); maj(0,0,'noirQ'); maj(0,7,'noirK');
+  const ep = m.double ? {l:(l+m.dl)/2, c:c} : null;
+  return {nb, ro2, ep};
+}
+
+function tousLesCoups(col, b, roqueOK, ep) {
+  const res = [];
+  for (let l=0;l<8;l++) for (let c=0;c<8;c++)
+    if (b[l][c] && couleur(b[l][c]) === col)
+      for (const m of coupsLegaux(l, c, b, roqueOK, ep)) res.push({l, c, m});
+  return res;
+}
+
+// ============ IA ============
+const VALEURS = {p:100, n:320, b:330, r:500, q:900, k:0};
+function evaluer(b) {
+  let s = 0;
+  for (let l=0;l<8;l++) for (let c=0;c<8;c++) {
+    const p = b[l][c]; if (!p) continue;
+    s += estBlanc(p) ? VALEURS[p.toLowerCase()] : -VALEURS[p.toLowerCase()];
+  }
+  return s;
+}
+function coupIA() {
+  const coups = tousLesCoups('noir', board, roqueOK, enPassantActuel);
+  if (!coups.length) return null;
+  let meilleur = null, meilleurScore = Infinity;
+  for (const {l, c, m} of coups) {
+    const ep = m.double ? {l:(l+m.dl)/2, c:c} : null;
+    const promo = (board[l][c].toLowerCase()==='p' && m.dl===0) ? 'q' : null;
+    const {nb} = appliquer(l, c, m, board, roqueOK, enPassantActuel, promo||'q');
+    let reponse = Infinity;
+    const rep = tousLesCoups('blanc', nb, roqueOK, ep);
+    for (const {l:l2, c:c2, m:m2} of rep) {
+      const {nb:nb2} = appliquer(l2, c2, m2, nb, roqueOK, null, 'q');
+      reponse = Math.min(reponse, evaluer(nb2));
+    }
+    const score = rep.length ? reponse : (roiEnEchec('blanc', nb) ? -99999 : 0);
+    const s = score + Math.random()*10;
+    if (s < meilleurScore) { meilleurScore = s; meilleur = {l, c, m}; }
+  }
+  return meilleur;
+}
+
+// ============ SCÈNE 3D ============
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x333344);
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(0, 9, 10);
+camera.lookAt(0, 0, 0);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const lum = new THREE.DirectionalLight(0xffffff, 1.2);
+lum.position.set(5, 10, 5); scene.add(lum);
+
+const T = 1;
+const mats = {
+  clair: new THREE.MeshLambertMaterial({color: 0xf0d9b5}),
+  fonce: new THREE.MeshLambertMaterial({color: 0xb58863}),
+  sel:   new THREE.MeshLambertMaterial({color: 0x66ff66, transparent:true, opacity:0.5}),
+  coup:  new THREE.MeshLambertMaterial({color: 0xffee55, transparent:true, opacity:0.5}),
+};
+for (let l=0;l<8;l++) for (let c=0;c<8;c++) {
+  const caseM = new THREE.Mesh(new THREE.BoxGeometry(T,0.2,T), (l+c)%2 ? mats.fonce : mats.clair);
+  caseM.position.set((c-3.5)*T, 0, (l-3.5)*T);
+  caseM.userData = {case:true, l, c};
+  scene.add(caseM);
+}
+const board3d = new THREE.Group(); scene.add(board3d);
+
+// --- Chargement des modèles GLB ---
+const loader = new THREE.GLTFLoader();
+const modeles = {}; // modeles['pion'] = scène 3D du modèle
+const NOMS = ['pion','tour','cavalier','fou','dame','roi'];
+// Ajuste ces échelles si tes modèles sont trop grands/petits
+const ECHELLES = {pion:1, tour:1, cavalier:1, fou:1, dame:1, roi:1};
+let modelesCharges = false, nbCharges = 0;
+
+for (const nom of NOMS) {
+  loader.load(`pieces/${nom}.glb`,
+    gltf => {
+      modeles[nom] = gltf.scene;
+      nbCharges++;
+      if (nbCharges === NOMS.length) { modelesCharges = true; majPieces3D(); }
+    },
+    undefined,
+    () => console.info(`Modèle ${nom}.glb absent → pièce procédurale utilisée.`)
+  );
+}
+
+// Pièce procédurale améliorée (secours si pas de modèle GLB)
+function creerPieceProcedurale(type, blanc) {
+  const mat = new THREE.MeshLambertMaterial({color: blanc ? 0xffffff : 0x333333});
+  const g = new THREE.Group();
+  const aj = (geo, y, x=0, z=0) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m;
+  };
+  aj(new THREE.CylinderGeometry(0.32,0.38,0.18,24), 0.09); // socle
+  aj(new THREE.CylinderGeometry(0.22,0.28,0.12,24), 0.22); // col du socle
+  switch (type.toLowerCase()) {
+    case 'p': aj(new THREE.SphereGeometry(0.2,20,16), 0.45);
+              aj(new THREE.CylinderGeometry(0.06,0.1,0.18,12), 0.32); break;
+    case 'r': aj(new THREE.CylinderGeometry(0.2,0.26,0.55,20), 0.55);
+              aj(new THREE.CylinderGeometry(0.3,0.3,0.14,20), 0.88);
+              for (let i=0;i<4;i++) { const m = aj(new THREE.BoxGeometry(0.08,0.14,0.08), 0.98, Math.cos(i*Math.PI/2)*0.2, Math.sin(i*Math.PI/2)*0.2); }
+              break;
+    case 'n': aj(new THREE.CylinderGeometry(0.12,0.28,0.45,20), 0.48);
+              aj(new THREE.SphereGeometry(0.22,20,16), 0.82, 0, 0.1).rotation.x = 0.5;
+              aj(new THREE.ConeGeometry(0.1,0.25,12), 0.95, 0, 0.25).rotation.x = 1.2; break;
+    case 'b': aj(new THREE.ConeGeometry(0.24,0.85,20), 0.68);
+              aj(new THREE.SphereGeometry(0.1,14,12), 1.15); break;
+    case 'q': aj(new THREE.ConeGeometry(0.28,0.95,20), 0.72);
+              for (let i=0;i<6;i++)
+                aj(new THREE.SphereGeometry(0.08,10,8), 1.22, Math.cos(i*Math.PI/3)*0.2, Math.sin(i*Math.PI/3)*0.2);
+              aj(new THREE.SphereGeometry(0.11,14,12), 1.3); break;
+    case 'k': aj(new THREE.CylinderGeometry(0.18,0.28,0.62,20), 0.6);
+              aj(new THREE.BoxGeometry(0.09,0.34,0.09), 1.1);
+              aj(new THREE.BoxGeometry(0.26,0.09,0.09), 1.12); break;
+  }
+  return g;
+}
+
+let pieceMeshes = [];
+function majPieces3D() {
+  while (board3d.children.length) board3d.remove(board3d.children[0]);
+  for (let l=0;l<8;l++) for (let c=0;c<8;c++) {
+    const p = board[l][c]; if (!p) continue;
+    const blanc = estBlanc(p);
+    let m;
+    const nom = {p:'pion', r:'tour', n:'cavalier', b:'fou', q:'dame', k:'roi'}[p.toLowerCase()];
+    if (modelesCharges && modeles[nom]) {
+      m = modeles[nom].clone();
+      m.scale.setScalar(ECHELLES[nom]);
+      // Teinte les pièces : blanc mat / noir mat (fonctionne même avec textures)
+      m.traverse(o => { if (o.isMesh) {
+        o.material = o.material.clone();
+        o.material.color = new THREE.Color(blanc ? 0xffffff : 0x222222);
+        if (blanc && o.material.map) o.material.color = new THREE.Color(0xdddddd);
+      }});
+    } else {
+      m = creerPieceProcedurale(p, blanc);
+    }
+    m.position.set((c-3.5)*T, 0.1, (l-3.5)*T);
+    m.userData = {piece:true, l, c};
+    board3d.add(m);
+  }
+}
+
+let marqueurs = [];
+function majMarqueurs() {
+  marqueurs.forEach(m => scene.remove(m)); marqueurs = [];
+  if (selection) {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.06,24), mats.sel);
+    s.position.set((selection.c-3.5)*T, 0.13, (selection.l-3.5)*T);
+    scene.add(s); marqueurs.push(s);
+  }
+  for (const m of coupsPossibles) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.06,20), mats.coup);
+    d.position.set((m.m.dc-3.5)*T, 0.13, (m.m.dl-3.5)*T);
+    scene.add(d); marqueurs.push(d);
+  }
+}
+
+// ============ INTERACTION ============
+const raycaster = new THREE.Raycaster(), souris = new THREE.Vector2();
+
+addEventListener('click', e => {
+  if (partieFinie || tour !== 'blanc' || coupEnAttente) return;
+  souris.x = (e.clientX/innerWidth)*2 - 1;
+  souris.y = -(e.clientY/innerHeight)*2 + 1;
+  raycaster.setFromCamera(souris, camera);
+  const hits = raycaster.intersectObjects(scene.children, true);
+  for (const h of hits) {
+    let obj = h.object;
+    while (obj && !obj.userData.case && !obj.userData.piece) obj = obj.parent;
+    if (!obj) continue;
+    const {l, c} = obj.userData;
+    if (obj.userData.piece) {
+      const p = board[l][c];
+      if (p && estBlanc(p)) { selection = {l, c};
+        coupsPossibles = tousLesCoups('blanc', board, roqueOK, enPassantActuel)
+          .filter(m => m.l===l && m.c===c);
+        majMarqueurs(); return; }
+    }
+    const coup = coupsPossibles.find(m => m.m.dl===l && m.m.dc===c);
+    if (coup && selection) {
+      // Promotion ? Demander la pièce choisie avant de jouer
+      const p = board[coup.l][coup.c];
+      if (p.toLowerCase() === 'p' && coup.m.dl === 0) {
+        coupEnAttente = coup;
+        document.getElementById('promo').style.display = 'block';
+        return;
+      }
+      jouerCoup(coup, 'q'); return;
+    }
+  }
+  selection = null; coupsPossibles = []; majMarqueurs();
+});
+
+function choisirPromo(piece) {
+  document.getElementById('promo').style.display = 'none';
+  if (coupEnAttente) { jouerCoup(coupEnAttente, piece); coupEnAttente = null; }
+}
+
+function jouerCoup(coup, promo) {
+  const {l, c, m} = coup;
+  const p = board[l][c];
+  const etat = appliquer(l, c, m, board, roqueOK, enPassantActuel, promo);
+  board = etat.nb; roqueOK = etat.ro2; enPassantActuel = etat.ep;
+  demiCoups = (p.toLowerCase()==='p' || m.capture) ? 0 : demiCoups+1;
+  selection = null; coupsPossibles = [];
+  majPieces3D(); majMarqueurs();
+  tour = 'noir';
+  document.getElementById('tour').textContent = "L'ordinateur réfléchit...";
+  verifierFin();
+  if (!partieFinie) setTimeout(tourIA, 500);
+}
+
+function tourIA() {
+  const coup = coupIA();
+  if (!coup) return;
+  const {l, c, m} = coup;
+  const p = board[l][c];
+  const promo = (p.toLowerCase()==='p' && m.dl===0) ? 'q' : null;
+  const etat = appliquer(l, c, m, board, roqueOK, enPassantActuel, promo||'q');
+  board = etat.nb; roqueOK = etat.ro2; enPassantActuel = etat.ep;
+  demiCoups = (p.toLowerCase()==='p' || m.capture) ? 0 : demiCoups+1;
+  tour = 'blanc';
+  majPieces3D();
+  document.getElementById('tour').textContent = "À vous de jouer (Blancs)";
+  verifierFin();
+}
+
+function verifierFin() {
+  const coups = tousLesCoups(tour, board, roqueOK, enPassantActuel);
+  const echec = roiEnEchec(tour, board);
+  const msg = document.getElementById('msg');
+  if (!coups.length) {
+    partieFinie = true;
+    msg.textContent = echec ? `Échec et mat ! ${tour==='blanc'?'Noirs':'Blancs'} gagnent.`
+                            : "Pat ! Partie nulle.";
+  } else if (demiCoups >= 100) {
+    partieFinie = true; msg.textContent = "Nulle : règle des 50 coups.";
+  } else {
+    positions[clet(board)] = (positions[clet(board)] || 0) + 1;
+    if (positions[clet(board)] >= 3) { partieFinie = true; msg.textContent = "Nulle : répétition triple."; }
+    else msg.textContent = echec ? "⚠ Échec !" : "";
+  }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+
+initBoard();
+majPieces3D();
+animate();
+</script>
+</body>
+</html>
