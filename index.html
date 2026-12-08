@@ -286,17 +286,25 @@ function playBattleAnimation(win,enemyName,rounds,damage,composition,enemyCompos
 }
 document.getElementById('startCombat').addEventListener('click',()=>{
  const fleet=combatFleet(),enemy=enemies.find(e=>e.id===document.getElementById('combatEnemy').value);
+ const tactic=document.getElementById('combatTactic').value;
+ if(tactic==='escape'){notify('🏳️ La fuite sera activée dans la prochaine étape. Choisissez une tactique de combat pour le moment.');return}
+ const tacticAttack=tactic==='offensive'?1.20:tactic==='defensive'?.85:1;
+ const tacticDodge=tactic==='offensive'?.85:tactic==='defensive'?1.20:1;
+ const tacticLabel=tactic==='offensive'?'⚔️ Offensive':tactic==='defensive'?'🛡️ Défensive':'⚖️ Équilibrée';
  if(!enemy||!fleet.indices.length||fleet.errors.length){notify('⚠ Vérifiez la composition de la flotte');return}
  const composition=fleet.indices.map(i=>({main:i===state.flagshipIndex,name:shipDefs.find(d=>d.id===state.ships[i].id)?.name||'Navire'}));
  const alive=[...fleet.indices],enemyName=enemy.name,enemyShips=enemy.fleet.map(x=>({...x}));let enemyHp=enemy.hp,round=0;const lines=[],history=[];const allyMax=fleet.indices.reduce((n,i)=>n+navalHull(shipDefs.find(d=>d.id===state.ships[i].id),i),0);
  while(alive.length&&enemyHp>0&&round<60){
   round++;
-  let hit=0;for(const i of alive){const def=shipDefs.find(d=>d.id===state.ships[i].id),target=enemyShips.find(x=>x.hp>0);if(!target)break;if(Math.random()<=combatAccuracy(i)){const dmg=Math.min(target.hp,Math.max(1,combatAttack(def,i)-target.defense));target.hp-=dmg;hit+=dmg}}
+  let hit=0;for(const i of alive){const def=shipDefs.find(d=>d.id===state.ships[i].id),target=enemyShips.find(x=>x.hp>0);if(!target)break;if(Math.random()<=combatAccuracy(i)){const dmg=Math.min(target.hp,Math.max(1,Math.round(combatAttack(def,i)*tacticAttack-target.defense)));target.hp-=dmg;hit+=dmg}}
   enemyHp=enemyShips.reduce((n,x)=>n+x.hp,0);lines.push('Tour '+round+' : flotte inflige '+hit+' dégâts.');
   if(enemyHp<=0){history.push({ally:Math.round(100*fleet.indices.reduce((n,i)=>n+(state.ships[i].hp??0),0)/Math.max(1,allyMax)),enemy:0,hit,destroyed:enemyShips.filter(x=>x.hp<=0).length});break;}
   const target=alive[Math.floor(Math.random()*alive.length)],owned=state.ships[target],def=shipDefs.find(d=>d.id===owned.id);
   const damage=Math.max(1,Math.ceil((enemyShips.filter(x=>x.hp>0).reduce((n,x)=>n+x.attack,0)-combatDefense(def,target)+Math.floor(Math.random()*7)-3)*(1-combatArmor(target))));
-  owned.hp=Math.max(0,(owned.hp??def.hull)-damage);lines.push('Riposte : '+damage+' dégâts sur '+def.name+'.');
+  const shipSpeed=combatSpeed(def,target),dodgeChance=Math.min(.45,Math.max(.02,(shipSpeed/(shipSpeed+12))*.25*tacticDodge));
+  const dodged=Math.random()<dodgeChance;
+  if(!dodged)owned.hp=Math.max(0,(owned.hp??def.hull)-damage);
+  lines.push(dodged?'🌀 '+def.name+' esquive les tirs ennemis.':'Riposte : '+damage+' dégâts sur '+def.name+'.');
   if(owned.hp<=0)alive.splice(alive.indexOf(target),1);history.push({ally:Math.max(0,Math.round(100*fleet.indices.reduce((n,i)=>n+(state.ships[i].hp??0),0)/Math.max(1,allyMax))),enemy:Math.max(0,Math.round(100*enemyHp/Math.max(1,enemy.hp))),hit,destroyed:enemyShips.filter(x=>x.hp<=0).length});
  }
  const win=enemyShips.every(ship=>ship.hp<=0);const draw=!win&&alive.length>0;
@@ -307,12 +315,12 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  playBattleAnimation(win,enemyName,round,enemy.hp-enemyHp,composition,enemy.fleet,history,draw);
  const resourceLoot=[];if(win){for(const [id,n] of Object.entries(enemy.reward)){const gained=Math.max(0,Math.min(n,capacity(id)-state.res[id]));state.res[id]=Math.min(capacity(id),state.res[id]+n);resourceLoot.push({id,amount:Math.floor(gained)})}if(earnedItem)addInventoryItem({...earnedItem,quantity:1});}
  const sunk=state.ships.map((ship,i)=>({ship,i})).filter(x=>x.i!==state.flagshipIndex&&(x.ship.hp??1)<=0).map(x=>x.i).sort((a,b)=>b-a);for(const i of sunk){state.ships.splice(i,1);if(i<state.flagshipIndex)state.flagshipIndex--;for(const group of state.fleetGroups||[])group.members=group.members.filter(n=>n!==i).map(n=>n>i?n-1:n);for(const mission of state.expeditions||[]){if(Number.isInteger(mission.shipIndex)&&mission.shipIndex>i)mission.shipIndex--;if(Array.isArray(mission.shipIndices))mission.shipIndices=mission.shipIndices.filter(n=>n!==i).map(n=>n>i?n-1:n)}}if(sunk.length)state.log.unshift('🚢 '+sunk.length+' navire(s) secondaire(s) détruit(s) définitivement au combat.');
- state.combatStats=state.combatStats||{pveWins:0,pveLosses:0,pvpWins:0,pvpLosses:0};if(!draw)state.combatStats[win?'pveWins':'pveLosses']++;state.battles.unshift({mode:'pve',win,draw,xp:xpEarned,enemy:enemyName,ship:'Flotte ('+fleet.indices.length+' navires)',date:Date.now()});state.battles=state.battles.slice(0,15);
+ state.combatStats=state.combatStats||{pveWins:0,pveLosses:0,pvpWins:0,pvpLosses:0};if(!draw)state.combatStats[win?'pveWins':'pveLosses']++;state.battles.unshift({mode:'pve',win,draw,tactic,xp:xpEarned,enemy:enemyName,ship:'Flotte ('+fleet.indices.length+' navires)',date:Date.now()});state.battles=state.battles.slice(0,15);
  const resLabels={gold:'🪙 Or',wood:'🪵 Bois',stone:'🪨 Pierre',food:'🍖 Nourriture',iron:'⛓️ Fer',aether:'✨ Aether'};
  const rewardRows=win?resourceLoot.map(r=>'<li>'+escapeHTML(resLabels[r.id]||r.id)+' : <strong>+'+r.amount+'</strong>'+(r.amount===0?' <small>(stockage plein)</small>':'')+'</li>').join(''):'';
  const resultLabel=win?'🏆 Victoire':draw?'🤝 Match nul':'💀 Défaite';
  const detailRows=lines.map(line=>'<li>'+escapeHTML(line)+'</li>').join('');
- lastBattleText='<div style="line-height:1.65"><h3 style="margin:0 0 8px">'+resultLabel+'</h3><p><strong>⚔️ Adversaire :</strong> '+escapeHTML(enemyName)+'<br><strong>🚢 Votre flotte :</strong> '+fleet.indices.length+' navire(s)<br><strong>⏱️ Durée :</strong> '+round+' tour(s)</p><h4 style="margin:12px 0 4px">🎁 Récompenses obtenues</h4><p>⭐ Expérience du capitaine : <strong>+'+xpEarned+' XP</strong>'+(levelsGained?' · 🎉 Niveau '+state.captainLevel+' atteint !':'')+'</p>'+(win?'<ul>'+(rewardRows||'<li>Aucune ressource disponible</li>')+'<li>🎒 Objet : <strong>'+(earnedItem?escapeHTML(earnedItem.name):'Aucun objet trouvé')+'</strong></li></ul>':'<p>📦 Aucun butin : '+(draw?'l’ennemi possède encore des navires.':'la bataille a été perdue.')+'</p>')+'<details style="margin-top:12px"><summary style="cursor:pointer">📜 Voir le déroulement des tours</summary><ol style="padding-left:22px">'+detailRows+'</ol></details></div>';
+ lastBattleText='<div style="line-height:1.65"><h3 style="margin:0 0 8px">'+resultLabel+'</h3><p><strong>⚔️ Adversaire :</strong> '+escapeHTML(enemyName)+'<br><strong>🎯 Tactique :</strong> '+tacticLabel+'<br><strong>🚢 Votre flotte :</strong> '+fleet.indices.length+' navire(s)<br><strong>⏱️ Durée :</strong> '+round+' tour(s)</p><h4 style="margin:12px 0 4px">🎁 Récompenses obtenues</h4><p>⭐ Expérience du capitaine : <strong>+'+xpEarned+' XP</strong>'+(levelsGained?' · 🎉 Niveau '+state.captainLevel+' atteint !':'')+'</p>'+(win?'<ul>'+(rewardRows||'<li>Aucune ressource disponible</li>')+'<li>🎒 Objet : <strong>'+(earnedItem?escapeHTML(earnedItem.name):'Aucun objet trouvé')+'</strong></li></ul>':'<p>📦 Aucun butin : '+(draw?'l’ennemi possède encore des navires.':'la bataille a été perdue.')+'</p>')+'<details style="margin-top:12px"><summary style="cursor:pointer">📜 Voir le déroulement des tours</summary><ol style="padding-left:22px">'+detailRows+'</ol></details></div>';
  state.log.unshift((win?'Victoire':draw?'Match nul':'Défaite')+' navale contre '+enemyName);state.log=state.log.slice(0,20);
  combatDraft.extras={};combatDraft.groups.clear();combatDraft.flagship=false;combatDraft.allFleet=false;
  save();render();notify(win?'🏆 Victoire navale !':draw?'🤝 Match nul : aucun butin':'💀 Flotte endommagée !');
