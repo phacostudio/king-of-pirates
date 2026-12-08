@@ -213,7 +213,7 @@ function combatSpeed(ship,index){return +(ship.speed*navalBonus(null,index).spee
 // Les coefficients 70/30 sont des pondérations, pas des bonus de 70 %.
 function combatManeuver(ship,index){
  const base={captain:6.5,skiff:9,sloop:7.5,brig:4.5,galleon:2.5}[ship.id]||5;
- return +(base*(1+.012*captainPart('rudder',index)+.003*captainPart('sails',index))).toFixed(2);
+ return +(base*(1+.012*captainPart('rudder',index)+.003*captainPart('sails',index)+.006*captainPart('mast',index))).toFixed(2);
 }
 function combatMobility(ship,index,mode='dodge'){
  const speed=combatSpeed(ship,index),maneuver=combatManeuver(ship,index);
