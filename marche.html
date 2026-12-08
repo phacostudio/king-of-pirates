@@ -30,6 +30,10 @@ main{background:radial-gradient(circle at top,#2c6177,#15374f);min-height:580px}
 
 /* Fond transparent : la section parente du jeu fournit exactement la même couleur. */
 html,body,.shell,main{background:transparent!important}
+
+/* Masquer la barre de défilement sans désactiver le défilement à la molette. */
+html,body{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 </style></head><body><div class="shell"><main><h2>⚓ Marché mondial</h2><p class="muted">Commerce libre des sept océans · Démonstration locale</p><nav class="tabs" id="tabs"></nav><section id="content"></section><footer>V3 · Prix et annonces fictifs · Aucun achat réel, aucun serveur connecté · Site GitHub non modifié.</footer></main></div>
 <script>
 'use strict';
