@@ -269,6 +269,16 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  combatDraft.extras={};combatDraft.groups.clear();combatDraft.flagship=false;
  save();render();notify(win?'🏆 Victoire navale !':'💀 Flotte endommagée !');
 });
+document.getElementById('flagshipPanel').addEventListener('click',e=>{
+ if(!e.target.closest('[data-repair-flagship]'))return;
+ const i=state.flagshipIndex,owned=state.ships[i],def=owned&&shipDefs.find(d=>d.id===owned.id);
+ if(!def||shipBusy(i))return;
+ const missing=Math.max(0,def.hull-(owned.hp??def.hull)),wood=Math.ceil(missing*1.5),gold=Math.ceil(missing*.8);
+ if(!missing||state.res.wood<wood||state.res.gold<gold)return;
+ state.res.wood-=wood;state.res.gold-=gold;owned.hp=def.hull;
+ state.log.unshift('Navire principal réparé : '+def.name);state.log=state.log.slice(0,20);
+ save();render();notify('🛠️ Navire principal réparé !');
+});
 document.getElementById('repairFleet').addEventListener('click',e=>{
  const button=e.target.closest('[data-repair]');if(!button)return;const i=Number(button.dataset.repair),owned=state.ships[i];if(!owned||shipBusy(i))return;
  const ship=shipDefs.find(d=>d.id===owned.id),missing=Math.max(0,ship.hull-(owned.hp??ship.hull));
@@ -412,7 +422,7 @@ function renderNaval(){
  renderFlagshipWorkshop();
  const flagshipSelectOpen=document.activeElement?.id==='flagshipSelect';
  if(!flagshipSelectOpen){
- document.getElementById('flagshipPanel').innerHTML=mainDef?'<h3>'+mainDef.icon+' '+mainDef.name+' · Niveau '+state.flagshipLevel+'</h3><p>🏴‍☠️ Navire personnel du capitaine · ❤️ Coque '+ownedMain.hp+'/'+mainDef.hull+' · 💨 Vitesse '+mainDef.speed+' · 📦 Cargaison '+mainDef.cargo+'</p><p>⚒️ Amélioration '+(state.flagshipLevel>=20?'maximum':'niveau '+(state.flagshipLevel+1))+' · 🪵 '+upgrade.wood+' · 🪙 '+upgrade.gold+' · ⚙️ '+upgrade.iron+'</p><button data-flagship-upgrade '+(state.flagshipLevel>=20||Object.entries(upgrade).some(([k,v])=>state.res[k]<v)?'disabled':'')+'>⚒️ Améliorer le navire principal</button><p class="small">Les améliorations renforcent le navire principal. Personnalisation visuelle et voyages du capitaine : prochaines étapes.</p>':'<p>Choisissez votre premier navire principal parmi les navires construits. Il sera réservé à votre capitaine et exclu des expéditions secondaires.</p>';
+ document.getElementById('flagshipPanel').innerHTML=mainDef?'<h3>'+mainDef.icon+' '+mainDef.name+' · Niveau '+state.flagshipLevel+'</h3><p>🏴‍☠️ Navire personnel du capitaine · ❤️ Coque '+Math.ceil(ownedMain.hp??mainDef.hull)+'/'+mainDef.hull+' · 💨 Vitesse '+mainDef.speed+' · 📦 Cargaison '+mainDef.cargo+'</p><p>État : '+((ownedMain.hp??mainDef.hull)<=0?'🔴 Hors service':(ownedMain.hp??mainDef.hull)<mainDef.hull?'🟠 Endommagé':'🟢 Coque intacte')+'</p><progress max="'+mainDef.hull+'" value="'+Math.max(0,ownedMain.hp??mainDef.hull)+'" style="width:100%"></progress><p>Réparation : 🪵 '+Math.ceil(Math.max(0,mainDef.hull-(ownedMain.hp??mainDef.hull))*1.5)+' · 🪙 '+Math.ceil(Math.max(0,mainDef.hull-(ownedMain.hp??mainDef.hull))*.8)+'</p><button type="button" data-repair-flagship '+((ownedMain.hp??mainDef.hull)>=mainDef.hull||shipBusy(main)||state.res.wood<Math.ceil(Math.max(0,mainDef.hull-(ownedMain.hp??mainDef.hull))*1.5)||state.res.gold<Math.ceil(Math.max(0,mainDef.hull-(ownedMain.hp??mainDef.hull))*.8)?'disabled':'')+'>🛠️ Réparer le navire principal</button><p>⚒️ Amélioration '+(state.flagshipLevel>=20?'maximum':'niveau '+(state.flagshipLevel+1))+' · 🪵 '+upgrade.wood+' · 🪙 '+upgrade.gold+' · ⚙️ '+upgrade.iron+'</p><button data-flagship-upgrade '+(state.flagshipLevel>=20||Object.entries(upgrade).some(([k,v])=>state.res[k]<v)?'disabled':'')+'>⚒️ Améliorer le navire principal</button><p class="small">Les améliorations renforcent le navire principal. Personnalisation visuelle et voyages du capitaine : prochaines étapes.</p>':'<p>Choisissez votre premier navire principal parmi les navires construits. Il sera réservé à votre capitaine et exclu des expéditions secondaires.</p>';
  document.getElementById('flagshipPanel').innerHTML+='<label for="flagshipSelect">Choisir le navire principal</label><select class="sea-select" id="flagshipSelect"><option value="">Aucun navire principal</option>'+state.ships.map((s,i)=>{const d=shipDefs.find(x=>x.id===s.id);return '<option value="'+i+'" '+(i===main?'selected':'')+' '+(shipBusy(i)?'disabled':'')+'>'+d.icon+' '+d.name+' #'+(i+1)+(shipBusy(i)?' (en expédition)':'')+'</option>'}).join('')+'</select>';
  }
  const counts=Object.fromEntries(shipDefs.map(d=>[d.id,state.ships.filter((x,i)=>x.id===d.id&&i!==state.flagshipIndex).length]));
