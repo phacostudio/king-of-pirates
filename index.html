@@ -229,7 +229,7 @@ function combatFleet(){
 }
 function renderCombat(){
  const xpNeed=level=>100*level*level;
- const progress=document.getElementById('captainProgress');if(progress)progress.innerHTML='<strong>🏴‍☠️ Niveau '+state.captainLevel+'</strong> · '+state.captainXp+' / '+xpNeed(state.captainLevel)+' XP<progress style="width:100%;display:block" max="'+xpNeed(state.captainLevel)+'" value="'+state.captainXp+'"></progress><small>Les victoires PvE rapportent de l’expérience et des ressources.</small>';
+ const progress=document.getElementById('captainProgress');if(progress){const pveWins=(state.battles||[]).filter(b=>b.win&&b.mode!=='pvp').length,pvpWins=(state.battles||[]).filter(b=>b.win&&b.mode==='pvp').length;progress.innerHTML='<strong>🏴‍☠️ Niveau '+state.captainLevel+'</strong> · '+state.captainXp+' / '+xpNeed(state.captainLevel)+' XP<progress style="width:100%;display:block" max="'+xpNeed(state.captainLevel)+'" value="'+state.captainXp+'"></progress><small>⚔️ Victoires PvE : '+pveWins+' · 🏴‍☠️ Victoires PvP : '+pvpWins+' (à venir)</small><br><small>Les victoires PvE rapportent de l’expérience et des ressources. Les victoires PvP rapporteront également de l’expérience et des ressources lorsque le multijoueur sera disponible. Les compteurs affichent les combats conservés dans l’historique récent.</small>';}
  const groups=document.getElementById('combatGroups'),extras=document.getElementById('combatExtras');
  const flagship=state.ships[state.flagshipIndex],fd=flagship&&shipDefs.find(d=>d.id===flagship.id);
  const flagInput=document.getElementById('combatUseFlagship');
@@ -300,7 +300,7 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  state.captainXp+=xpEarned;let levelsGained=0;while(state.captainXp>=100*state.captainLevel*state.captainLevel&&state.captainLevel<100){state.captainXp-=100*state.captainLevel*state.captainLevel;state.captainLevel++;levelsGained++}
  playBattleAnimation(win,enemyName,round,enemy.hp-enemyHp,composition,enemy.fleet,history);
  if(win)for(const [id,n] of Object.entries(enemy.reward))state.res[id]=Math.min(capacity(id),state.res[id]+n);
- state.battles.unshift({win,xp:xpEarned,enemy:enemyName,ship:'Flotte ('+fleet.indices.length+' navires)',date:Date.now()});state.battles=state.battles.slice(0,15);
+ state.battles.unshift({mode:'pve',win,xp:xpEarned,enemy:enemyName,ship:'Flotte ('+fleet.indices.length+' navires)',date:Date.now()});state.battles=state.battles.slice(0,15);
  lastBattleText=(win?'🏆 Victoire ! ':'💀 Défaite ! ')+'Flotte de '+fleet.indices.length+' navires contre '+enemyName+'. '+round+' tours. '+(win?'Butin récupéré.':'Réparez vos navires.')+' +'+xpEarned+' XP'+(levelsGained?' · Niveau gagné : '+state.captainLevel:'')+'\\n'+lines.join('\\n');
  state.log.unshift((win?'Victoire':'Défaite')+' navale contre '+enemyName);state.log=state.log.slice(0,20);
  combatDraft.extras={};combatDraft.groups.clear();combatDraft.flagship=false;
