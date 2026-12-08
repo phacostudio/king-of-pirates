@@ -254,11 +254,16 @@ document.getElementById('combatExtras').addEventListener('click',e=>{const b=e.t
  const def=shipDefs.find(d=>d.id===id),reserved=new Set((state.fleetGroups||[]).filter(g=>combatDraft.groups.has(String(g.id))).flatMap(g=>g.members||[])),available=state.ships.filter((ship,i)=>ship.id===id&&i!==state.flagshipIndex&&!reserved.has(i)&&!shipBusy(i)&&(ship.hp??def.hull)>0).length;
  combatDraft.extras[id]=step==='max'?available:Math.min(available,current+Number(step));renderCombat()});
 let battleAnimationToken=0;
-function playBattleAnimation(win,enemyName,rounds,damage){
+function playBattleAnimation(win,enemyName,rounds,damage,composition){
  const el=document.getElementById('combatAnimation');if(!el)return;
  const token=++battleAnimationToken;
  const safe=escapeHTML(enemyName);
- el.innerHTML='<div style="position:relative;overflow:hidden;border-radius:12px;min-height:170px;background:linear-gradient(#15354d 0%,#326c87 65%,#14536a 66%,#1d8397 100%);padding:12px;color:white"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div style="text-align:center"><div style="font-size:56px" id="battleAllyIcon">⛵</div><strong>Votre flotte</strong></div><div id="battleShot" style="font-size:28px;transition:transform .4s,opacity .3s">💥</div><div style="text-align:center"><div style="font-size:56px" id="battleEnemyIcon">🚢</div><strong>'+safe+'</strong></div></div><p id="battleAnimationStatus" style="text-align:center;font-weight:bold">⚔️ Bataille en cours…</p></div>';
+ const hasCaptain=composition.some(x=>x.main),escorts=composition.filter(x=>!x.main);
+ const icons=escorts.slice(0,hasCaptain?3:6).map((x,i)=>'<span title="'+escapeHTML(x.name)+'" style="display:inline-block;font-size:30px;transform:translateY('+(i%2?7:0)+'px)">⛵</span>').join('');
+ const captain=hasCaptain?'<span style="font-size:60px;display:inline-block" title="'+escapeHTML(composition.find(x=>x.main).name)+'">🚢</span>':'';
+ const overflow=escorts.length>(hasCaptain?3:6)?'<small style="display:block">+'+(escorts.length-(hasCaptain?3:6))+' autres navires</small>':'';
+ const fleetArt='<div style="min-width:115px;max-width:200px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px">'+captain+icons+'</div>'+overflow;
+ el.innerHTML='<div style="position:relative;overflow:hidden;border-radius:12px;min-height:170px;background:linear-gradient(#15354d 0%,#326c87 65%,#14536a 66%,#1d8397 100%);padding:12px;color:white"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div style="text-align:center"><div id="battleAllyIcon">'+fleetArt+'</div><strong>Votre flotte ('+composition.length+')</strong></div><div id="battleShot" style="font-size:28px;transition:transform .4s,opacity .3s">💥</div><div style="text-align:center"><div style="font-size:56px" id="battleEnemyIcon">🚢</div><strong>'+safe+'</strong></div></div><p id="battleAnimationStatus" style="text-align:center;font-weight:bold">⚔️ Bataille en cours…</p></div>';
  let step=0;const total=Math.max(1,Math.min(8,rounds));
  const timer=setInterval(()=>{if(token!==battleAnimationToken||!el.isConnected){clearInterval(timer);return}
   step++;const shot=el.querySelector('#battleShot'),enemy=el.querySelector('#battleEnemyIcon'),status=el.querySelector('#battleAnimationStatus');
@@ -271,6 +276,7 @@ function playBattleAnimation(win,enemyName,rounds,damage){
 document.getElementById('startCombat').addEventListener('click',()=>{
  const fleet=combatFleet(),enemy=enemies.find(e=>e.id===document.getElementById('combatEnemy').value);
  if(!enemy||!fleet.indices.length||fleet.errors.length){notify('⚠ Vérifiez la composition de la flotte');return}
+ const composition=fleet.indices.map(i=>({main:i===state.flagshipIndex,name:shipDefs.find(d=>d.id===state.ships[i].id)?.name||'Navire'}));
  const alive=[...fleet.indices],enemyName=enemy.name;let enemyHp=enemy.hp,round=0;const lines=[];
  while(alive.length&&enemyHp>0&&round<60){
   round++;
@@ -283,7 +289,7 @@ document.getElementById('startCombat').addEventListener('click',()=>{
   if(owned.hp<=0)alive.splice(alive.indexOf(target),1);
  }
  const win=enemyHp<=0;
- playBattleAnimation(win,enemyName,round,enemy.hp-enemyHp);
+ playBattleAnimation(win,enemyName,round,enemy.hp-enemyHp,composition);
  if(win)for(const [id,n] of Object.entries(enemy.reward))state.res[id]=Math.min(capacity(id),state.res[id]+n);
  state.battles.unshift({win,enemy:enemyName,ship:'Flotte ('+fleet.indices.length+' navires)',date:Date.now()});state.battles=state.battles.slice(0,15);
  lastBattleText=(win?'🏆 Victoire ! ':'💀 Défaite ! ')+'Flotte de '+fleet.indices.length+' navires contre '+enemyName+'. '+round+' tours. '+(win?'Butin récupéré.':'Réparez vos navires.')+'\\n'+lines.join('\\n');
