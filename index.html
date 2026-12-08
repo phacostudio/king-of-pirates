@@ -209,6 +209,21 @@ function combatDefense(ship,index){return (({captain:8,skiff:2,sloop:5,brig:9,ga
 function combatAccuracy(index){return Math.min(.99,navalBonus('accuracy',index).accuracy+.0015*captainPart('rudder',index)+.001*captainPart('mast',index))}
 function combatArmor(index){return Math.min(.8,navalBonus(null,index).armor+.002*captainPart('hull',index))}
 function combatSpeed(ship,index){return +(ship.speed*navalBonus(null,index).speed*(1+.012*captainPart('sails',index)+.006*captainPart('rudder',index))).toFixed(1)}
+// La vitesse et la maniabilité sont deux statistiques distinctes.
+// Les coefficients 70/30 sont des pondérations, pas des bonus de 70 %.
+function combatManeuver(ship,index){
+ const base={captain:6.5,skiff:9,sloop:7.5,brig:4.5,galleon:2.5}[ship.id]||5;
+ return +(base*(1+.012*captainPart('rudder',index)+.003*captainPart('sails',index))).toFixed(2);
+}
+function combatMobility(ship,index,mode='dodge'){
+ const speed=combatSpeed(ship,index),maneuver=combatManeuver(ship,index);
+ return mode==='escape'?.7*speed+.3*maneuver:.3*speed+.7*maneuver;
+}
+function combatDodgeChance(ship,index,tactic){
+ const mobility=combatMobility(ship,index);
+ const multiplier=tactic==='offensive'?.8:tactic==='defensive'?1.5:1;
+ return Math.min(.60,Math.max(.02,(mobility/(mobility+12))*.28*multiplier));
+}
 const combatDraft={flagship:false,allFleet:false,groups:new Set(),extras:{}};
 function combatFleet(){
  const used=new Set(),errors=[];
@@ -288,8 +303,7 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  const fleet=combatFleet(),enemy=enemies.find(e=>e.id===document.getElementById('combatEnemy').value);
  const tactic=document.getElementById('combatTactic').value;
  if(tactic==='escape'){notify('🏳️ La fuite sera activée dans la prochaine étape. Choisissez une tactique de combat pour le moment.');return}
- const tacticAttack=tactic==='offensive'?1.20:tactic==='defensive'?.85:1;
- const tacticDodge=tactic==='offensive'?.85:tactic==='defensive'?1.20:1;
+ const tacticAttack=tactic==='offensive'?1.20:tactic==='defensive'?.80:1;
  const tacticLabel=tactic==='offensive'?'⚔️ Offensive':tactic==='defensive'?'🛡️ Défensive':'⚖️ Équilibrée';
  if(!enemy||!fleet.indices.length||fleet.errors.length){notify('⚠ Vérifiez la composition de la flotte');return}
  const composition=fleet.indices.map(i=>({main:i===state.flagshipIndex,name:shipDefs.find(d=>d.id===state.ships[i].id)?.name||'Navire'}));
@@ -301,10 +315,10 @@ document.getElementById('startCombat').addEventListener('click',()=>{
   if(enemyHp<=0){history.push({ally:Math.round(100*fleet.indices.reduce((n,i)=>n+(state.ships[i].hp??0),0)/Math.max(1,allyMax)),enemy:0,hit,destroyed:enemyShips.filter(x=>x.hp<=0).length});break;}
   const target=alive[Math.floor(Math.random()*alive.length)],owned=state.ships[target],def=shipDefs.find(d=>d.id===owned.id);
   const damage=Math.max(1,Math.ceil((enemyShips.filter(x=>x.hp>0).reduce((n,x)=>n+x.attack,0)-combatDefense(def,target)+Math.floor(Math.random()*7)-3)*(1-combatArmor(target))));
-  const shipSpeed=combatSpeed(def,target),dodgeChance=Math.min(.45,Math.max(.02,(shipSpeed/(shipSpeed+12))*.25*tacticDodge));
+  const dodgeChance=combatDodgeChance(def,target,tactic);
   const dodged=Math.random()<dodgeChance;
   if(!dodged)owned.hp=Math.max(0,(owned.hp??def.hull)-damage);
-  lines.push(dodged?'🌀 '+def.name+' esquive les tirs ennemis.':'Riposte : '+damage+' dégâts sur '+def.name+'.');
+  lines.push(dodged?'🌀 '+def.name+' esquive les tirs ennemis (0 dégât, '+Math.round(dodgeChance*100)+' % de chance d’esquive).':'Riposte : '+damage+' dégâts sur '+def.name+' (esquive manquée, '+Math.round(dodgeChance*100)+' % de chance d’esquive).');
   if(owned.hp<=0)alive.splice(alive.indexOf(target),1);history.push({ally:Math.max(0,Math.round(100*fleet.indices.reduce((n,i)=>n+(state.ships[i].hp??0),0)/Math.max(1,allyMax))),enemy:Math.max(0,Math.round(100*enemyHp/Math.max(1,enemy.hp))),hit,destroyed:enemyShips.filter(x=>x.hp<=0).length});
  }
  const win=enemyShips.every(ship=>ship.hp<=0);const draw=!win&&alive.length>0;
@@ -320,7 +334,8 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  const rewardRows=win?resourceLoot.map(r=>'<li>'+escapeHTML(resLabels[r.id]||r.id)+' : <strong>+'+r.amount+'</strong>'+(r.amount===0?' <small>(stockage plein)</small>':'')+'</li>').join(''):'';
  const resultLabel=win?'🏆 Victoire':draw?'🤝 Match nul':'💀 Défaite';
  const detailRows=lines.map(line=>'<li>'+escapeHTML(line)+'</li>').join('');
- lastBattleText='<div style="line-height:1.65"><h3 style="margin:0 0 8px">'+resultLabel+'</h3><p><strong>⚔️ Adversaire :</strong> '+escapeHTML(enemyName)+'<br><strong>🎯 Tactique :</strong> '+tacticLabel+'<br><strong>🚢 Votre flotte :</strong> '+fleet.indices.length+' navire(s)<br><strong>⏱️ Durée :</strong> '+round+' tour(s)</p><h4 style="margin:12px 0 4px">🎁 Récompenses obtenues</h4><p>⭐ Expérience du capitaine : <strong>+'+xpEarned+' XP</strong>'+(levelsGained?' · 🎉 Niveau '+state.captainLevel+' atteint !':'')+'</p>'+(win?'<ul>'+(rewardRows||'<li>Aucune ressource disponible</li>')+'<li>🎒 Objet : <strong>'+(earnedItem?escapeHTML(earnedItem.name):'Aucun objet trouvé')+'</strong></li></ul>':'<p>📦 Aucun butin : '+(draw?'l’ennemi possède encore des navires.':'la bataille a été perdue.')+'</p>')+'<details style="margin-top:12px"><summary style="cursor:pointer">📜 Voir le déroulement des tours</summary><ol style="padding-left:22px">'+detailRows+'</ol></details></div>';
+ const mobilityRows=fleet.indices.map(i=>{const d=shipDefs.find(x=>x.id===state.ships[i]?.id);return d?'<li>'+escapeHTML(d.name)+' : vitesse '+combatSpeed(d,i)+' · maniabilité '+combatManeuver(d,i)+' · esquive '+Math.round(combatDodgeChance(d,i,tactic)*100)+' %</li>':''}).join('');
+ lastBattleText='<div style="line-height:1.65"><h3 style="margin:0 0 8px">'+resultLabel+'</h3><p><strong>⚔️ Adversaire :</strong> '+escapeHTML(enemyName)+'<br><strong>🎯 Tactique :</strong> '+tacticLabel+'<br><strong>🚢 Votre flotte :</strong> '+fleet.indices.length+' navire(s)<br><strong>⏱️ Durée :</strong> '+round+' tour(s)</p><h4 style="margin:12px 0 4px">🎁 Récompenses obtenues</h4><p>⭐ Expérience du capitaine : <strong>+'+xpEarned+' XP</strong>'+(levelsGained?' · 🎉 Niveau '+state.captainLevel+' atteint !':'')+'</p>'+(win?'<ul>'+(rewardRows||'<li>Aucune ressource disponible</li>')+'<li>🎒 Objet : <strong>'+(earnedItem?escapeHTML(earnedItem.name):'Aucun objet trouvé')+'</strong></li></ul>':'<p>📦 Aucun butin : '+(draw?'l’ennemi possède encore des navires.':'la bataille a été perdue.')+'</p>')+'<details style="margin-top:12px"><summary style="cursor:pointer">🧭 Mobilité et chances d’esquive</summary><p class="small">Esquive : 70 % maniabilité + 30 % vitesse. Fuite future : 70 % vitesse + 30 % maniabilité.</p><ul>'+mobilityRows+'</ul></details><details style="margin-top:12px"><summary style="cursor:pointer">📜 Voir le déroulement des tours</summary><ol style="padding-left:22px">'+detailRows+'</ol></details></div>';
  state.log.unshift((win?'Victoire':draw?'Match nul':'Défaite')+' navale contre '+enemyName);state.log=state.log.slice(0,20);
  combatDraft.extras={};combatDraft.groups.clear();combatDraft.flagship=false;combatDraft.allFleet=false;
  save();render();notify(win?'🏆 Victoire navale !':draw?'🤝 Match nul : aucun butin':'💀 Flotte endommagée !');
