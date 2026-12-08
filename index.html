@@ -213,7 +213,7 @@ function combatFleet(){
  for(const d of shipDefs){
   let n=Math.max(0,Math.floor(Number(combatDraft.extras[d.id])||0));
   const candidates=state.ships.map((ship,i)=>({ship,i})).filter(x=>x.ship.id===d.id&&!used.has(x.i)&&!shipBusy(x.i)&&(x.ship.hp??d.hull)>0&&x.i!==state.flagshipIndex);
-  if(n>candidates.length){errors.push('Pas assez de '+d.name);n=candidates.length}
+  if(n>candidates.length){n=candidates.length;combatDraft.extras[d.id]=n}
   for(const x of candidates.slice(0,n))add(x.i);
  }
  return {indices:[...used],errors};
@@ -234,6 +234,7 @@ function renderCombat(){
  const enemy=enemies.find(e=>e.id===enemySelect.value)||enemies[0];
  document.getElementById('combatEnemyStats').textContent='❤️ Coque '+enemy.hp+' · ⚔️ Attaque '+enemy.attack+' · 🛡️ Défense '+enemy.defense+' · 🎁 '+Object.entries(enemy.reward).map(([id,n])=>defs.find(d=>d.id===id).icon+' '+n).join(' ');
  document.getElementById('startCombat').disabled=!fleet.indices.length||fleet.errors.length>0;
+ document.getElementById('startCombat').title=fleet.errors.join(' · ');
  document.getElementById('repairFleet').innerHTML=state.ships.length?state.ships.map((owned,i)=>{const d=shipDefs.find(x=>x.id===owned.id),hp=owned.hp??d.hull,missing=Math.max(0,d.hull-hp),wood=Math.ceil(missing*1.5),gold=Math.ceil(missing*.8),busy=shipBusy(i);return '<article class="building"><h3>'+d.icon+' '+d.name+' #'+(i+1)+'</h3><p>❤️ '+Math.ceil(hp)+' / '+d.hull+' PV</p><p>Réparation : 🪵 '+wood+' · 🪙 '+gold+'</p><button data-repair="'+i+'" '+(!missing||busy||state.res.wood<wood||state.res.gold<gold?'disabled':'')+'>'+(busy?'En expédition':!missing?'Coque intacte':'🛠️ Réparer')+'</button></article>'}).join(''):'<p>Votre flotte est vide.</p>';
  document.getElementById('combatHistory').innerHTML=state.battles.length?state.battles.map(b=>'<p>'+(b.win?'🏆 Victoire':'💀 Défaite')+' · '+escapeHTML(b.enemy)+' · '+escapeHTML(b.ship)+'</p>').join(''):'<p>Aucune bataille enregistrée.</p>';
  if(lastBattleText)document.getElementById('combatResult').textContent=lastBattleText;
@@ -244,7 +245,7 @@ document.getElementById('combatUseFlagship').addEventListener('change',e=>{comba
 document.getElementById('combatGroups').addEventListener('change',e=>{if(!e.target.matches('[data-combat-group]'))return;const id=e.target.dataset.combatGroup;e.target.checked?combatDraft.groups.add(id):combatDraft.groups.delete(id);renderCombat()});
 document.getElementById('combatExtras').addEventListener('change',e=>{if(!e.target.matches('[data-combat-extra]'))return;combatDraft.extras[e.target.dataset.combatExtra]=Math.max(0,Math.floor(Number(e.target.value)||0));renderCombat()});
 document.getElementById('combatExtras').addEventListener('click',e=>{const b=e.target.closest('[data-combat-add]');if(!b)return;const id=b.dataset.combatAdd,step=b.dataset.step,current=Math.max(0,Math.floor(Number(combatDraft.extras[id])||0));
- const def=shipDefs.find(d=>d.id===id),available=state.ships.filter((ship,i)=>ship.id===id&&i!==state.flagshipIndex&&!shipBusy(i)&&(ship.hp??def.hull)>0).length;
+ const def=shipDefs.find(d=>d.id===id),reserved=new Set((state.fleetGroups||[]).filter(g=>combatDraft.groups.has(String(g.id))).flatMap(g=>g.members||[])),available=state.ships.filter((ship,i)=>ship.id===id&&i!==state.flagshipIndex&&!reserved.has(i)&&!shipBusy(i)&&(ship.hp??def.hull)>0).length;
  combatDraft.extras[id]=step==='max'?available:Math.min(available,current+Number(step));renderCombat()});
 document.getElementById('startCombat').addEventListener('click',()=>{
  const fleet=combatFleet(),enemy=enemies.find(e=>e.id===document.getElementById('combatEnemy').value);
