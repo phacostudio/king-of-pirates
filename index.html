@@ -198,9 +198,13 @@ const enemies=[
 ];
 let lastBattleText='';
 function navalBonus(id,index){const main=index===state.flagshipIndex;const get=k=>Math.max(0,Math.min(100,Number(state.researchLevels?.[k])||0));return {hull:main?1+.02*get('mainHull'):1+.02*get('allyCoque'),armor:main?0:Math.min(.75,.01*get('allyHull')),attack:1+.02*get(main?'mainGuns':'allyGuns'),speed:(1+.01*get('allNavigation')+.015*get('allAether'))*(main?1+.015*get('mainHandling'):1+.015*get('allySpeed')),cargo:(1+.015*get('allCargo'))*(main?1+.015*get('mainGear'):1+.02*get('allyCargo')),accuracy:Math.min(.98,.8+.015*get('allAccuracy')+(main?0:.015*get('allyAccuracy')))}}
-function navalHull(ship,index){return Math.ceil(ship.hull*navalBonus(null,index).hull)}
-function combatAttack(ship,index){return Math.ceil((({skiff:10,sloop:19,brig:29,galleon:45})[ship.id]||10)*navalBonus('attack',index).attack)}
-function combatDefense(ship){return ({skiff:2,sloop:5,brig:9,galleon:15})[ship.id]||2}
+function captainPart(id,index){return index===state.flagshipIndex?Math.max(0,Number(state.flagshipParts?.[id])||0):0}
+function navalHull(ship,index){return Math.ceil(ship.hull*navalBonus(null,index).hull*(1+.025*captainPart('hull',index)))}
+function combatAttack(ship,index){return Math.ceil((({captain:28,skiff:10,sloop:19,brig:29,galleon:45})[ship.id]||10)*navalBonus('attack',index).attack*(1+.035*captainPart('cannons',index)))}
+function combatDefense(ship,index){return (({captain:8,skiff:2,sloop:5,brig:9,galleon:15})[ship.id]||2)+Math.floor(captainPart('hull',index)*.35)+Math.floor(captainPart('mast',index)*.15)}
+function combatAccuracy(index){return Math.min(.99,navalBonus('accuracy',index).accuracy+.0015*captainPart('rudder',index)+.001*captainPart('mast',index))}
+function combatArmor(index){return Math.min(.8,navalBonus(null,index).armor+.002*captainPart('hull',index))}
+function combatSpeed(ship,index){return +(ship.speed*navalBonus(null,index).speed*(1+.012*captainPart('sails',index)+.006*captainPart('rudder',index))).toFixed(1)}
 const combatDraft={flagship:false,groups:new Set(),extras:{}};
 function combatFleet(){
  const used=new Set(),errors=[];
@@ -225,7 +229,7 @@ function renderCombat(){
  const flagInput=document.getElementById('combatUseFlagship');
  document.getElementById('combatFlagshipLabel').textContent=fd?'Envoyer '+fd.name:'Envoyer le navire principal';
  flagInput.checked=combatDraft.flagship;flagInput.disabled=!fd||shipBusy(state.flagshipIndex)||(flagship.hp??fd.hull)<=0;
- document.getElementById('combatShipStats').textContent=fd?fd.icon+' '+fd.name+' · '+Math.ceil(flagship.hp??fd.hull)+' PV':'Aucun navire principal défini au chantier naval';
+ document.getElementById('combatShipStats').textContent=fd?fd.icon+' '+fd.name+' · ❤️ '+Math.ceil(flagship.hp??fd.hull)+'/'+navalHull(fd,state.flagshipIndex)+' PV · ⚔️ '+combatAttack(fd,state.flagshipIndex)+' attaque · 🛡️ '+combatDefense(fd,state.flagshipIndex)+' défense · 🎯 '+Math.round(combatAccuracy(state.flagshipIndex)*100)+' % précision · 💨 '+combatSpeed(fd,state.flagshipIndex)+' vitesse':'Aucun navire principal disponible';
  groups.innerHTML=(state.fleetGroups||[]).map(g=>'<label style="display:block"><input type="checkbox" data-combat-group="'+escapeHTML(String(g.id))+'" '+(combatDraft.groups.has(String(g.id))?'checked':'')+'> '+escapeHTML(g.name)+' ('+g.members.length+' navires)</label>').join('')||'<p>Aucun escadron créé.</p>';
  extras.innerHTML=shipDefs.filter(d=>d.id!=='captain').map(d=>'<div style="margin:8px 0"><label>'+d.icon+' '+d.name+' <input style="width:75px" type="number" min="0" step="1" data-combat-extra="'+d.id+'" value="'+(combatDraft.extras[d.id]||0)+'"></label> '+[5,10,100].map(n=>'<button type="button" data-combat-add="'+d.id+'" data-step="'+n+'">+'+n+'</button>').join(' ')+' <button type="button" data-combat-add="'+d.id+'" data-step="max">MAX</button></div>').join('');
  const fleet=combatFleet();
@@ -255,11 +259,11 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  const alive=[...fleet.indices],enemyName=enemy.name;let enemyHp=enemy.hp,round=0;const lines=[];
  while(alive.length&&enemyHp>0&&round<60){
   round++;
-  const hit=alive.reduce((sum,i)=>{const def=shipDefs.find(d=>d.id===state.ships[i].id);return sum+(Math.random()<=navalBonus('accuracy',i).accuracy?Math.max(1,combatAttack(def,i)-enemy.defense):0)},0);
+  const hit=alive.reduce((sum,i)=>{const def=shipDefs.find(d=>d.id===state.ships[i].id);return sum+(Math.random()<=combatAccuracy(i)?Math.max(1,combatAttack(def,i)-enemy.defense):0)},0);
   enemyHp=Math.max(0,enemyHp-hit);lines.push('Tour '+round+' : flotte inflige '+hit+' dégâts.');
   if(enemyHp<=0)break;
   const target=alive[Math.floor(Math.random()*alive.length)],owned=state.ships[target],def=shipDefs.find(d=>d.id===owned.id);
-  const damage=Math.max(1,Math.ceil((enemy.attack-combatDefense(def)+Math.floor(Math.random()*7)-3)*(1-navalBonus(null,target).armor)));
+  const damage=Math.max(1,Math.ceil((enemy.attack-combatDefense(def,target)+Math.floor(Math.random()*7)-3)*(1-combatArmor(target))));
   owned.hp=Math.max(0,(owned.hp??def.hull)-damage);lines.push('Riposte : '+damage+' dégâts sur '+def.name+'.');
   if(owned.hp<=0)alive.splice(alive.indexOf(target),1);
  }
