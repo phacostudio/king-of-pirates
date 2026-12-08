@@ -495,7 +495,7 @@ const flagshipPartDefs=[
 let selectedFlagshipPart='hull';
 function flagshipPartCost(part,level){return Object.fromEntries(Object.entries(part.cost).map(([id,base])=>[id,Math.ceil(base*Math.pow(1.11,level))]))}
 function flagshipPartPending(id){const jobs=state.flagshipPartQueue||[];const last=[...jobs].reverse().find(j=>j.id===id);return last?last.to:state.flagshipParts[id]}
-function flagshipPartSeconds(level){return Math.ceil(5*Math.pow(1.09,level))}
+function flagshipPartSeconds(level){return Math.min(30,5+Math.floor(level/10)*2)}
 function flagshipPartDuration(from,to){let total=0;for(let n=from;n<to;n++)total+=flagshipPartSeconds(n);return total}
 function finishFlagshipParts(){
  const now=Date.now(),remaining=[];
