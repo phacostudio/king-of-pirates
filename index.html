@@ -238,7 +238,7 @@ function renderCombat(){
  document.getElementById('combatHistory').innerHTML=state.battles.length?state.battles.map(b=>'<p>'+(b.win?'🏆 Victoire':'💀 Défaite')+' · '+escapeHTML(b.enemy)+' · '+escapeHTML(b.ship)+'</p>').join(''):'<p>Aucune bataille enregistrée.</p>';
  if(lastBattleText)document.getElementById('combatResult').textContent=lastBattleText;
 }
-document.getElementById('combatShip').addEventListener('change',renderCombat);
+
 document.getElementById('combatEnemy').addEventListener('change',renderCombat);
 document.getElementById('combatUseFlagship').addEventListener('change',e=>{combatDraft.flagship=e.target.checked;renderCombat()});
 document.getElementById('combatGroups').addEventListener('change',e=>{if(!e.target.matches('[data-combat-group]'))return;const id=e.target.dataset.combatGroup;e.target.checked?combatDraft.groups.add(id):combatDraft.groups.delete(id);renderCombat()});
