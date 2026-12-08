@@ -297,11 +297,13 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  }
  const win=enemyHp<=0;
  const xpEarned=win?Math.max(15,Math.ceil(enemy.hp/3)):Math.max(3,Math.ceil((enemy.hp-enemyHp)/30));
+ const lootPool=[{id:'rusty-sabre',name:'Sabre des récifs',category:'equipment',description:'Sabre récupéré après une bataille navale.',chance:.28},{id:'treasure-map',name:'Carte au trésor abîmée',category:'misc',description:'Une carte ancienne trouvée dans une cale ennemie.',chance:.18},{id:'sloop-blueprint',name:'Fragment de plan de navire',category:'blueprint',description:'Fragment de plan récupéré sur un navire vaincu.',chance:.10}];
+ let earnedItem=null;if(win){const roll=Math.random();let threshold=0;for(const item of lootPool){threshold+=item.chance;if(roll<threshold){earnedItem=item;break}}}
  state.captainXp+=xpEarned;let levelsGained=0;while(state.captainXp>=100*state.captainLevel*state.captainLevel&&state.captainLevel<100){state.captainXp-=100*state.captainLevel*state.captainLevel;state.captainLevel++;levelsGained++}
  playBattleAnimation(win,enemyName,round,enemy.hp-enemyHp,composition,enemy.fleet,history);
- if(win)for(const [id,n] of Object.entries(enemy.reward))state.res[id]=Math.min(capacity(id),state.res[id]+n);
+ const resourceLoot=[];if(win){for(const [id,n] of Object.entries(enemy.reward)){const gained=Math.max(0,Math.min(n,capacity(id)-state.res[id]));state.res[id]=Math.min(capacity(id),state.res[id]+n);resourceLoot.push(id+' +'+gained)}if(earnedItem)addInventoryItem({...earnedItem,quantity:1});}
  state.combatStats=state.combatStats||{pveWins:0,pveLosses:0,pvpWins:0,pvpLosses:0};state.combatStats[win?'pveWins':'pveLosses']++;state.battles.unshift({mode:'pve',win,xp:xpEarned,enemy:enemyName,ship:'Flotte ('+fleet.indices.length+' navires)',date:Date.now()});state.battles=state.battles.slice(0,15);
- lastBattleText=(win?'🏆 Victoire ! ':'💀 Défaite ! ')+'Flotte de '+fleet.indices.length+' navires contre '+enemyName+'. '+round+' tours. '+(win?'Butin récupéré.':'Réparez vos navires.')+' +'+xpEarned+' XP'+(levelsGained?' · Niveau gagné : '+state.captainLevel:'')+'\\n'+lines.join('\\n');
+ lastBattleText=(win?'🏆 Victoire ! ':'💀 Défaite ! ')+'Flotte de '+fleet.indices.length+' navires contre '+enemyName+'. '+round+' tours. '+(win?'Butin : '+(resourceLoot.join(', ')||'aucune ressource')+(earnedItem?' · Objet : '+earnedItem.name:' · Aucun objet trouvé')+'.':'Aucun butin. Réparez vos navires.')+' +'+xpEarned+' XP'+(levelsGained?' · Niveau gagné : '+state.captainLevel:'')+'\\n'+lines.join('\\n');
  state.log.unshift((win?'Victoire':'Défaite')+' navale contre '+enemyName);state.log=state.log.slice(0,20);
  combatDraft.extras={};combatDraft.groups.clear();combatDraft.flagship=false;
  save();render();notify(win?'🏆 Victoire navale !':'💀 Flotte endommagée !');
