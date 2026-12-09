@@ -164,3 +164,51 @@
  #buildings #academyBuildingFold{background-size:calc(100% - 40px) 100%!important}
  #buildings>.section>.building{background-size:calc(100% - 44px) 100%!important}
 }
+
+/* V13.4 — déploiement du thème dans les autres pages, sans modifier le DOM métier.
+   Ne cible pas le menu latéral, les cartes internes imbriquées ni les iframes. */
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .building,
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .grid > .building,
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .grid > details.building,
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > details.building{
+ --kop-ink:#4a2c18;
+ position:relative!important;isolation:isolate!important;box-sizing:border-box!important;
+ background:transparent url("kop-v12/papier.png") center/ calc(100% - 64px) 100% no-repeat!important;
+ border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;
+ color:var(--kop-ink)!important;padding:36px 27px 39px!important;
+ margin-top:14px!important;overflow:visible!important;
+}
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .building::before,
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .grid > .building::before,
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .grid > details.building::before,
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > details.building::before{
+ content:""!important;position:absolute!important;z-index:4!important;top:-7px!important;left:0!important;
+ width:100%!important;height:43px!important;background:url("kop-v12/rouleau_haut.png") center/100% 100% no-repeat!important;
+ pointer-events:none!important;
+}
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .building::after,
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .grid > .building::after,
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .grid > details.building::after,
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > details.building::after{
+ content:""!important;position:absolute!important;z-index:4!important;bottom:-7px!important;left:0!important;
+ width:100%!important;height:43px!important;background:url("kop-v12/rouleau_bas.png") center/100% 100% no-repeat!important;
+ pointer-events:none!important;
+}
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section :is(.building,details.building)>summary{
+ color:#4a2c18!important;-webkit-text-fill-color:#4a2c18!important;
+ background:transparent!important;box-shadow:none!important;border:0!important;
+ text-align:center!important;justify-content:center!important;
+ font-size:clamp(13px,1.3vw,18px)!important;line-height:1.3!important;
+}
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section :is(.building,details.building)>summary::after{color:#4a2c18!important}
+:is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section :is(.building,details.building)>:is(h3,p,span,strong,small){
+ color:#4a2c18!important;-webkit-text-fill-color:#4a2c18!important;
+ text-shadow:0 1px 0 #f7d99d!important;
+}
+@media(max-width:700px){
+ :is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .building,
+ :is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .grid > .building,
+ :is(#control,#academy,#flagship,#naval,#crew,#inventory,#map,#combat,#economy,#journal,#warehouse,#infrastructure,#research,#quests,#strategy) .section > .grid > details.building{
+ background-size:calc(100% - 38px) 100%!important;padding:30px 17px 34px!important;
+ }
+}
