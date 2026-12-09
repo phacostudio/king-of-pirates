@@ -706,6 +706,26 @@ function flagshipWorkStatus(){
 }
 function flagshipPartBudget(part){const budget={...state.res},start=flagshipPartPending(part.id);let n=0;for(let lvl=start;lvl<100;lvl++){const price=flagshipPartCost(part,lvl);if(Object.entries(price).some(([id,amount])=>budget[id]<amount))break;for(const [id,amount] of Object.entries(price))budget[id]-=amount;n++}return n}
 function flagshipPartTotals(part,n){const total={};for(let lvl=flagshipPartPending(part.id);lvl<flagshipPartPending(part.id)+n;lvl++)for(const [id,amount] of Object.entries(flagshipPartCost(part,lvl)))total[id]=(total[id]||0)+amount;return total}
+function flagshipPartEffectPreview(part,level,quantity){
+ const end=level+quantity, ship=state.ships[state.flagshipIndex],def=ship&&shipDefs.find(d=>d.id===ship.id);
+ const before=Number(state.flagshipParts?.[part.id])||0;
+ if(!def)return 'Effet à confirmer : aucun navire principal disponible.';
+ const baseManeuver=({captain:6.5,skiff:9,sloop:7.5,brig:4.5,galleon:2.5})[def.id]||5;
+ const parts=state.flagshipParts||{};
+ const value=(id,lvl)=>{
+  const p={...parts,[part.id]:lvl};
+  if(id==='hull')return Math.ceil(def.hull*navalBonus(null,state.flagshipIndex).hull*(1+.025*p.hull));
+  if(id==='cannons')return Math.ceil((({captain:28,martin:3,cp0:5,skiff:10,sloop:19,brig:29,galleon:45})[def.id]||10)*navalBonus('attack',state.flagshipIndex).attack*(1+.035*p.cannons));
+  if(id==='sails')return +(def.speed*navalBonus(null,state.flagshipIndex).speed*(1+.012*p.sails+.006*(p.rudder||0))).toFixed(1);
+  if(id==='mast'||id==='rudder')return +(baseManeuver*(1+.012*(p.rudder||0)+.003*(p.sails||0)+.006*(p.mast||0))).toFixed(2);
+  return 0;
+ };
+ const id=part.id,labels={hull:'❤️ Coque maximale',cannons:'💥 Attaque',sails:'💨 Vitesse',mast:'🧭 Maniabilité',rudder:'🧭 Maniabilité'};
+ if(id==='cabins')return '🏠 Confort : effet en préparation, aucun bonus chiffré actif.';
+ const startValue=value(id,before),endValue=value(id,end);
+ const extra=id==='mast'?' · +0,6 % de maniabilité par niveau':id==='rudder'?' · +1,2 % de maniabilité et +0,6 % de vitesse par niveau':id==='sails'?' · +1,2 % de vitesse et +0,3 % de maniabilité par niveau':id==='cannons'?' · +3,5 % d’attaque de base par niveau':' · +2,5 % de coque maximale par niveau';
+ return labels[id]+' : '+startValue+' → '+endValue+extra+' (avant arrondis et autres bonus).';
+}
 function renderFlagshipWorkshop(){
  const el=document.getElementById('flagshipWorkshop');if(!el)return;
  if(el.contains(document.activeElement)&&document.activeElement.matches('[data-part-quantity]'))return;
@@ -715,7 +735,7 @@ function renderFlagshipWorkshop(){
   const level=flagshipPartPending(part.id),raw=quantities[part.id]??'1',n=Number(raw),valid=/^[0-9]+$/.test(raw)&&Number.isSafeInteger(n)&&n>0&&level+n<=100;
   const total=valid?flagshipPartTotals(part,n):{},ok=valid&&Object.entries(total).every(([id,amount])=>state.res[id]>=amount);
   const cost=valid?Object.entries(total).map(([id,amount])=>defs.find(d=>d.id===id).icon+' '+amount).join(' · '):'Quantité invalide ou niveau maximum';
-  return '<article class="building" style="padding:9px 11px;margin:0;min-width:0;font-size:0.9em"><h3 style="margin:0 0 5px;font-size:1em">'+part.icon+' '+part.label+' · '+level+'/100</h3><p>'+part.bonus+'</p><label>Niveaux <input type="number" min="1" max="'+(100-level)+'" step="1" style="width:90px" data-part-quantity="'+part.id+'" value="'+escapeHTML(raw)+'"></label> <button type="button" data-part-max="'+part.id+'" '+(flagshipPartBudget(part)?'':'disabled')+'>MAX</button><p class="small" data-part-cost="'+part.id+'">Coût : '+cost+(valid?' · ⏳ '+queueTime(flagshipPartPreview(part,n)):'')+'</p><button type="button" data-part-upgrade="'+part.id+'" '+(!ok?'disabled':'')+'>⚒️ Améliorer '+part.label+'</button></article>';
+  return '<article class="building" style="padding:9px 11px;margin:0;min-width:0;font-size:0.9em"><h3 style="margin:0 0 5px;font-size:1em">'+part.icon+' '+part.label+' · '+level+'/100</h3><p>'+part.bonus+'</p><p class="small">'+(valid?flagshipPartEffectPreview(part,level,n):'Choisir un nombre de niveaux valide pour afficher le bonus.')+'</p><label>Niveaux <input type="number" min="1" max="'+(100-level)+'" step="1" style="width:90px" data-part-quantity="'+part.id+'" value="'+escapeHTML(raw)+'"></label> <button type="button" data-part-max="'+part.id+'" '+(flagshipPartBudget(part)?'':'disabled')+'>MAX</button><p class="small" data-part-cost="'+part.id+'">Coût : '+cost+(valid?' · ⏳ '+queueTime(flagshipPartPreview(part,n)):'')+'</p><button type="button" data-part-upgrade="'+part.id+'" '+(!ok?'disabled':'')+'>⚒️ Améliorer '+part.label+'</button></article>';
  }).join('')+'</div>';
  el._partQuantities=quantities;
 }
