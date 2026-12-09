@@ -116,11 +116,12 @@ function rate(id){return rateAtLevel(id,state.levels[id])}
 function capacity(id){return (1000+state.levels[id]*600)*(1+.02*researchLevel("islandStorage"))}
 function advance(){const now=Date.now(),seconds=Math.min(Math.max(0,(now-state.last)/1000),86400);for(const d of defs)state.res[d.id]=Math.min(capacity(d.id),state.res[d.id]+seconds*rate(d.id));state.last=now}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));document.getElementById('saveStatus').textContent='✓ Sauvegarde locale active'}catch{document.getElementById('saveStatus').textContent='⚠ Sauvegarde indisponible sur ce navigateur'}}
-function cost(id,level=state.levels[id]){const lvl=level;return {wood:Math.ceil(35*Math.pow(1.65,lvl)),stone:Math.ceil(25*Math.pow(1.65,lvl)),gold:Math.ceil(20*Math.pow(1.65,lvl))}}
+function progressionCostFactor(level){const n=Math.max(0,level);return Math.pow(1.055,n)*(1+Math.pow(Math.max(0,n-20)/55,2)*1.5)}
+function cost(id,level=state.levels[id]){const factor=progressionCostFactor(level);return {wood:Math.ceil(35*factor),stone:Math.ceil(25*factor),gold:Math.ceil(20*factor)}}
 function canBuy(id){const c=cost(id);return Object.keys(c).every(k=>state.res[k]>=c[k])}
 function notify(msg){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=msg;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.remove(),3200)}
-function academyCost(level=state.academyLevel+1){return {wood:Math.ceil(90*Math.pow(1.12,level-1)),stone:Math.ceil(70*Math.pow(1.12,level-1)),gold:Math.ceil(60*Math.pow(1.12,level-1))}}
-function academyDuration(level){return Math.ceil(30*Math.pow(1.08,level-1))*1000}
+function academyCost(level=state.academyLevel+1){const factor=progressionCostFactor(level-1);return {wood:Math.ceil(90*factor),stone:Math.ceil(70*factor),gold:Math.ceil(60*factor)}}
+function academyDuration(level){return Math.ceil(durationFor('academy',level-1)*1.5)*1000}
 function academyPendingLevel(){return state.academyLevel+(state.academyJob?1:0)+state.academyQueue.length}
 function maxAffordableAcademy(){const start=academyPendingLevel(),budget={wood:state.res.wood,stone:state.res.stone,gold:state.res.gold};let count=0;for(let level=start+1;level<=100;level++){const cc=academyCost(level);if(Object.entries(cc).some(([k,v])=>budget[k]<v))break;for(const k in cc)budget[k]-=cc[k];count++}return count}
 function maxAffordableBuilding(id){const start=pendingLevel(id),budget={wood:state.res.wood,stone:state.res.stone,gold:state.res.gold};let count=0;for(let level=start;level<100;level++){const cc=cost(id,level);if(Object.entries(cc).some(([k,v])=>budget[k]<v))break;for(const k in cc)budget[k]-=cc[k];count++}return count}
@@ -152,8 +153,8 @@ const researchDefs=[
 ].map(([id,group,name,icon,effect,bonus,r1,r2])=>({id,group,name,icon,effect,bonus,cost:{[r1]:30,[r2]:20}}));
 function researchLevel(id){return Math.max(0,Math.min(100,Math.floor(Number(state.researchLevels?.[id])||0)))}
 function researchPending(id){return researchLevel(id)+state.researchJobs.filter(j=>j.id===id).length}
-function researchCost(d,level){return Object.fromEntries(Object.entries(d.cost).map(([id,v])=>[id,Math.ceil(v*Math.pow(1.13,level-1))]))}
-function researchDuration(level){return Math.ceil(20*Math.pow(1.07,level-1))*1000}
+function researchCost(d,level){return Object.fromEntries(Object.entries(d.cost).map(([id,v])=>[id,Math.ceil(v*progressionCostFactor(level-1))]))}
+function researchDuration(level){return Math.ceil(durationFor('research',level-1)*1.25)*1000}
 function researchTotals(d,q){const total={};let duration=0;for(let n=1;n<=q;n++){const lvl=researchPending(d.id)+n;for(const [id,v] of Object.entries(researchCost(d,lvl)))total[id]=(total[id]||0)+v;duration+=researchDuration(lvl)}return {total,duration}}
 function researchMax(d){const budget={...state.res};let n=0;for(let lvl=researchPending(d.id)+1;lvl<=state.academyLevel;lvl++){const cost=researchCost(d,lvl);if(Object.entries(cost).some(([id,v])=>budget[id]<v))break;for(const [id,v] of Object.entries(cost))budget[id]-=v;n++}return n}
 function finishResearch(){let changed=false;while(state.researchJobs.length&&Date.now()>=state.researchJobs[0].ends){const j=state.researchJobs.shift();if(researchDefs.some(d=>d.id===j.id)){state.researchLevels[j.id]=Math.max(researchLevel(j.id),j.level);state.log.unshift('Recherche terminée : '+j.name+' niveau '+j.level);changed=true}}if(changed){state.log=state.log.slice(0,20);save()}}
@@ -578,9 +579,9 @@ const flagshipPartDefs=[
 {id:'rudder',label:'Gouvernail',icon:'🧭',x:398,y:176,cost:{wood:25,iron:20},bonus:'Maniabilité'},
 {id:'cabins',label:'Cabines',icon:'🏠',x:355,y:132,cost:{wood:30,gold:20},bonus:'Confort'}];
 let selectedFlagshipPart='hull';
-function flagshipPartCost(part,level){return Object.fromEntries(Object.entries(part.cost).map(([id,base])=>[id,Math.ceil(base*Math.pow(1.11,level))]))}
+function flagshipPartCost(part,level){return Object.fromEntries(Object.entries(part.cost).map(([id,base])=>[id,Math.ceil(base*progressionCostFactor(level))]))}
 function flagshipPartPending(id){const jobs=state.flagshipPartQueue||[];const last=[...jobs].reverse().find(j=>j.id===id);return last?last.to:state.flagshipParts[id]}
-function flagshipPartSeconds(level){return Math.min(30,5+Math.floor(level/10)*2)}
+function flagshipPartSeconds(level){return Math.ceil(5+level*1.5+Math.pow(Math.max(0,level-20),2)*0.22+Math.pow(Math.max(0,level-80),2)*3)}
 function flagshipPartDuration(from,to){let total=0;for(let n=from;n<to;n++)total+=flagshipPartSeconds(n);return total}
 function finishFlagshipParts(){
  const now=Date.now(),remaining=[];
@@ -659,7 +660,7 @@ document.getElementById('navalCatalog').addEventListener('click',e=>{
 /* Gestion des chantiers V0.6 : la sauvegarde V0.5 est conservée. */
 let selectedBuilding=null;
 let lastFocused=null;
-function durationFor(id,level=state.levels[id]){return 12+level*8}
+function durationFor(id,level=state.levels[id]){const n=Math.max(0,level);return Math.ceil(12+n*8+Math.pow(Math.max(0,n-20),2)*0.9+Math.pow(Math.max(0,n-80),2)*12)}
 function pendingLevel(id){return state.levels[id]+(activeJob()?.id===id?1:0)+state.buildingQueue.filter(j=>j.id===id).length}
 function nextBuildingCost(id){return cost(id,pendingLevel(id))}
 function nextBuildingDuration(id){return durationFor(id,pendingLevel(id))}
