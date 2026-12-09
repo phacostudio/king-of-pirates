@@ -327,6 +327,13 @@ function combatFleet(){
  return {indices:[...used],errors};
 }
 const xpNeed=level=>100*level*level;
+function navalRepairCost(ship,missing){
+ if(!ship||missing<=0)return {wood:0,gold:0};
+ const fraction=Math.min(1,Math.max(0,missing/Math.max(1,ship.hull)));
+ // Réparer une coque entièrement détruite coûte 35 % du prix de construction,
+ // avec un minimum pour les modèles sans prix (navire initial).
+ return {wood:Math.ceil(Math.max(40,ship.cost.wood||0)*.35*fraction),gold:Math.ceil(Math.max(25,ship.cost.gold||0)*.35*fraction)};
+}
 function renderCombat(){
 
  const groups=document.getElementById('combatGroups'),extras=document.getElementById('combatExtras');
@@ -347,8 +354,8 @@ function renderCombat(){
  document.getElementById('combatEnemyStats').textContent='❤️ Coque '+enemy.hp+' · ⚔️ Attaque '+enemy.attack+' · 🛡️ Défense '+enemy.defense+' · 🚢 '+enemy.fleet.length+' navires · 🎁 '+Object.entries(enemy.reward).map(([id,n])=>defs.find(d=>d.id===id).icon+' '+n).join(' ');
  document.getElementById('startCombat').disabled=!fleet.indices.length||fleet.errors.length>0;
  document.getElementById('startCombat').title=fleet.errors.join(' · ');
- document.getElementById('repairFleet').innerHTML=state.ships.some(x=>x.id!=='captain')?state.ships.map((owned,i)=>({owned,i})).filter(x=>x.owned.id!=='captain').map(({owned,i})=>{const d=shipDefs.find(x=>x.id===owned.id),hp=owned.hp??d.hull,missing=Math.max(0,d.hull-hp),wood=Math.ceil(missing*1.5),gold=Math.ceil(missing*.8),busy=shipBusy(i);return '<article class="building"><h3>'+d.icon+' '+d.name+' #'+(i+1)+'</h3><p>❤️ '+Math.ceil(hp)+' / '+d.hull+' PV</p><p>Réparation : 🪵 '+wood+' · 🪙 '+gold+'</p><button data-repair="'+i+'" '+(!missing||busy||state.res.wood<wood||state.res.gold<gold?'disabled':'')+'>'+(busy?'En expédition':!missing?'Coque intacte':'🛠️ Réparer')+'</button></article>'}).join(''):'<p>Votre flotte est vide.</p>';
- const repairAll=document.getElementById('repairAllShips');if(repairAll){const damaged=state.ships.map((owned,i)=>{const d=shipDefs.find(x=>x.id===owned.id);return {i,missing:d?Math.max(0,d.hull-(owned.hp??d.hull)):0}}).filter(x=>x.missing>0&&!shipBusy(x.i));const wood=damaged.reduce((n,x)=>n+Math.ceil(x.missing*1.5),0),gold=damaged.reduce((n,x)=>n+Math.ceil(x.missing*.8),0);repairAll.disabled=!damaged.length||state.res.wood<wood||state.res.gold<gold;repairAll.textContent='🛠️ Réparer tous les navires ('+damaged.length+') · 🪵 '+wood+' · 🪙 '+gold;}
+ document.getElementById('repairFleet').innerHTML=state.ships.some(x=>x.id!=='captain')?state.ships.map((owned,i)=>({owned,i})).filter(x=>x.owned.id!=='captain').map(({owned,i})=>{const d=shipDefs.find(x=>x.id===owned.id),hp=owned.hp??d.hull,missing=Math.max(0,d.hull-hp),wood=navalRepairCost(d,missing).wood,gold=navalRepairCost(d,missing).gold,busy=shipBusy(i);return '<article class="building"><h3>'+d.icon+' '+d.name+' #'+(i+1)+'</h3><p>❤️ '+Math.ceil(hp)+' / '+d.hull+' PV</p><p>Réparation : 🪵 '+wood+' · 🪙 '+gold+'</p><button data-repair="'+i+'" '+(!missing||busy||state.res.wood<wood||state.res.gold<gold?'disabled':'')+'>'+(busy?'En expédition':!missing?'Coque intacte':'🛠️ Réparer')+'</button></article>'}).join(''):'<p>Votre flotte est vide.</p>';
+ const repairAll=document.getElementById('repairAllShips');if(repairAll){const damaged=state.ships.map((owned,i)=>{const d=shipDefs.find(x=>x.id===owned.id);return {i,missing:d?Math.max(0,d.hull-(owned.hp??d.hull)):0}}).filter(x=>x.missing>0&&!shipBusy(x.i));const wood=damaged.reduce((n,x)=>n+navalRepairCost(shipDefs.find(d=>d.id===(x.owned||state.ships[x.i]).id),x.missing).wood,0),gold=damaged.reduce((n,x)=>n+navalRepairCost(shipDefs.find(d=>d.id===(x.owned||state.ships[x.i]).id),x.missing).gold,0);repairAll.disabled=!damaged.length||state.res.wood<wood||state.res.gold<gold;repairAll.textContent='🛠️ Réparer tous les navires ('+damaged.length+') · 🪵 '+wood+' · 🪙 '+gold;}
  document.getElementById('combatHistory').innerHTML=state.battles.length?state.battles.map(b=>'<p>'+(b.win?'🏆 Victoire':'💀 Défaite')+' · '+escapeHTML(b.enemy)+' · '+escapeHTML(b.ship)+'</p>').join(''):'<p>Aucune bataille enregistrée.</p>';
  if(lastBattleText)document.getElementById('combatResult').innerHTML=lastBattleText;
 }
@@ -433,11 +440,11 @@ document.getElementById('flagshipPanel').addEventListener('click',e=>{
  state.log.unshift('Navire principal réparé : '+def.name);state.log=state.log.slice(0,20);
  save();render();notify('🛠️ Navire principal réparé !');
 });
-document.getElementById('repairAllShips').addEventListener('click',()=>{const damaged=state.ships.map((owned,i)=>{const d=shipDefs.find(x=>x.id===owned.id);return {owned,i,d,missing:d?Math.max(0,d.hull-(owned.hp??d.hull)):0}}).filter(x=>x.missing>0&&!shipBusy(x.i));const wood=damaged.reduce((n,x)=>n+Math.ceil(x.missing*1.5),0),gold=damaged.reduce((n,x)=>n+Math.ceil(x.missing*.8),0);if(!damaged.length||state.res.wood<wood||state.res.gold<gold)return;state.res.wood-=wood;state.res.gold-=gold;for(const x of damaged)x.owned.hp=x.d.hull;state.log.unshift('Réparation groupée : '+damaged.length+' navire(s)');state.log=state.log.slice(0,20);save();render();notify('🛠️ '+damaged.length+' navire(s) réparé(s) !')});
+document.getElementById('repairAllShips').addEventListener('click',()=>{const damaged=state.ships.map((owned,i)=>{const d=shipDefs.find(x=>x.id===owned.id);return {owned,i,d,missing:d?Math.max(0,d.hull-(owned.hp??d.hull)):0}}).filter(x=>x.missing>0&&!shipBusy(x.i));const wood=damaged.reduce((n,x)=>n+navalRepairCost(shipDefs.find(d=>d.id===(x.owned||state.ships[x.i]).id),x.missing).wood,0),gold=damaged.reduce((n,x)=>n+navalRepairCost(shipDefs.find(d=>d.id===(x.owned||state.ships[x.i]).id),x.missing).gold,0);if(!damaged.length||state.res.wood<wood||state.res.gold<gold)return;state.res.wood-=wood;state.res.gold-=gold;for(const x of damaged)x.owned.hp=x.d.hull;state.log.unshift('Réparation groupée : '+damaged.length+' navire(s)');state.log=state.log.slice(0,20);save();render();notify('🛠️ '+damaged.length+' navire(s) réparé(s) !')});
 document.getElementById('repairFleet').addEventListener('click',e=>{
  const button=e.target.closest('[data-repair]');if(!button)return;const i=Number(button.dataset.repair),owned=state.ships[i];if(!owned||shipBusy(i))return;
  const ship=shipDefs.find(d=>d.id===owned.id),missing=Math.max(0,ship.hull-(owned.hp??ship.hull));
- const wood=Math.ceil(missing*1.5),gold=Math.ceil(missing*.8);
+ const {wood,gold}=navalRepairCost(ship,missing);
  if(!missing||state.res.wood<wood||state.res.gold<gold)return;
  state.res.wood-=wood;state.res.gold-=gold;owned.hp=ship.hull;
  state.log.unshift('Navire réparé : '+ship.name);state.log=state.log.slice(0,20);
