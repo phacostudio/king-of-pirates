@@ -1,7 +1,7 @@
 /* KOP V12 — navigation du tableau de bord uniquement.
    Les data-tab et details natifs restent inchanges.
    Papier plus etroit que les rouleaux; un seul fond par groupe deroulant. */
-.nav { --kop-paper:url("kop-v12/papier.png"); --kop-top:url("kop-v12/rouleau_haut.png"); --kop-bottom:url("kop-v12/rouleau_bas.png"); }
+.nav { --kop-paper:url("parchemin-menu.svg?v=4"); --kop-top:url("parchemin-menu.svg?v=4"); --kop-bottom:url("parchemin-menu.svg?v=4"); }
 html body .nav > button,
 html body .nav > .nav-group {
   position:relative!important;box-sizing:border-box!important;
