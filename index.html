@@ -660,11 +660,11 @@ document.getElementById('navalCatalog').addEventListener('click',e=>{
 /* Gestion des chantiers V0.6 : la sauvegarde V0.5 est conservée. */
 let selectedBuilding=null;
 let lastFocused=null;
-function durationFor(id,level=state.levels[id]){const n=Math.max(0,level);return Math.ceil(12+n*8+Math.pow(Math.max(0,n-20),2)*0.9+Math.pow(Math.max(0,n-80),2)*12)}
+function durationFor(id,level=state.levels[id]){const n=Math.max(0,level);if(id!=='academy'&&id!=='research'&&n>=90)return (n-89)*86400;return Math.ceil(12+n*8+Math.pow(Math.max(0,n-20),2)*0.9+Math.pow(Math.max(0,n-80),2)*12)}
 function pendingLevel(id){return state.levels[id]+(activeJob()?.id===id?1:0)+state.buildingQueue.filter(j=>j.id===id).length}
 function nextBuildingCost(id){return cost(id,pendingLevel(id))}
 function nextBuildingDuration(id){return durationFor(id,pendingLevel(id))}
-function queueTime(seconds){const s=Math.max(0,Math.ceil(seconds));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+' h ':'')+(m?m+' min ':'')+(s%60)+' s'}
+function queueTime(seconds){const s=Math.max(0,Math.ceil(seconds));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+' j ':'')+(h?h+' h ':'')+(m?m+' min ':'')+(s%60)+' s'}
 function renderAcademyActiveResearch(){
  const el=document.getElementById('academyActiveResearch');if(!el)return;
  const now=Date.now(),jobs=state.researchJobs||[];
