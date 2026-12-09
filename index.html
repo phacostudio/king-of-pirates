@@ -153,8 +153,19 @@ function balancedPrimaryCost(level,base){
 function cost(id,level=state.levels[id]){const wood=balancedPrimaryCost(level,35);return {wood,stone:Math.ceil(wood*25/35),gold:Math.ceil(wood*20/35)}}
 function canBuy(id){const c=cost(id);return Object.keys(c).every(k=>state.res[k]>=c[k])}
 function notify(msg){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=msg;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.remove(),3200)}
-function academyCost(level=state.academyLevel+1){const primary=balancedPrimaryCost(level-1,90);return {wood:primary,stone:Math.ceil(primary*70/90),gold:Math.ceil(primary*60/90)}}
-function academyDuration(level){return Math.ceil(durationFor('academy',level-1)*1.5)*1000}
+// Académie navale : coûts indexés sur la production théorique des bâtiments
+// au niveau équivalent, avec une difficulté croissante après 20 et 90.
+function academyCost(level=state.academyLevel+1){
+ const n=Math.max(1,Math.min(100,Math.floor(level)));
+ const minutes=n<=20?5+n:n<=90?25+215*Math.pow((n-20)/70,1.65):240*Math.pow(1.22,n-90);
+ const output=(id)=>{const [base,gain]=productionRates[id];return (base+n*gain)*(1+Math.max(0,n-90)*.1)};
+ return {wood:Math.ceil(output('wood')*minutes*.45),stone:Math.ceil(output('stone')*minutes*.35),gold:Math.ceil(output('gold')*minutes*.2)};
+}
+function academyDuration(level){
+ const n=Math.max(1,Math.min(100,Math.floor(level)));
+ const seconds=n<=20?120+n*70:n<=90?1520+Math.pow((n-20)/70,2)*172800:(n-89)*86400;
+ return Math.ceil(seconds)*1000;
+}
 function academyPendingLevel(){return state.academyLevel+(state.academyJob?1:0)+state.academyQueue.length}
 function maxAffordableAcademy(){const start=academyPendingLevel(),budget={wood:state.res.wood,stone:state.res.stone,gold:state.res.gold};let count=0;for(let level=start+1;level<=100;level++){const cc=academyCost(level);if(Object.entries(cc).some(([k,v])=>budget[k]<v))break;for(const k in cc)budget[k]-=cc[k];count++}return count}
 function maxAffordableBuilding(id){const start=pendingLevel(id),budget={wood:state.res.wood,stone:state.res.stone,gold:state.res.gold};let count=0;for(let level=start;level<100;level++){const cc=cost(id,level);if(Object.entries(cc).some(([k,v])=>budget[k]<v))break;for(const k in cc)budget[k]-=cc[k];count++}return count}
