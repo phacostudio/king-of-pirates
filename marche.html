@@ -37,7 +37,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 </style></head><body><div class="shell"><main><h2>⚓ Marché mondial</h2><p class="muted">Commerce libre des sept océans · Démonstration locale</p><nav class="tabs" id="tabs"></nav><section id="content"></section><footer>V3 · Prix et annonces fictifs · Aucun achat réel, aucun serveur connecté · Site GitHub non modifié.</footer></main></div>
 <script>
 'use strict';
-const goods=[{id:'bois',name:'Bois',icon:'🪵',base:5,color:'#f2c879'},{id:'fer',name:'Fer',icon:'⚙️',base:21,color:'#70c7ee'},{id:'tissu',name:'Tissu',icon:'🧵',base:13,color:'#ed8cb4'},{id:'pierre',name:'Pierre',icon:'🪨',base:8,color:'#8dd39c'},{id:'vivres',name:'Vivres',icon:'🍖',base:12,color:'#db9b65'},{id:'aether',name:'Aether',icon:'💎',base:82,color:'#ba9cf6'}];
+const goods=[{id:'bois',name:'Bois',icon:'🪵',base:5,color:'#f2c879'},{id:'fer',name:'Fer',icon:'⚙️',base:21,color:'#70c7ee'},{id:'tissu',name:'Tissu',icon:'🧵',base:13,color:'#ed8cb4'},{id:'pierre',name:'Pierre',icon:'🪨',base:8,color:'#8dd39c'},{id:'vivres',name:'Provisions',icon:'🍖',base:12,color:'#db9b65'},{id:'aether',name:'Aether',icon:'💎',base:82,color:'#ba9cf6'}];
 const tabs=['Acheter','Vendre','Mes annonces',"Offres d'achat","Marché de l'alliance",'Évolution des prix','Mes transactions'];
 const savedTab=(()=>{try{return localStorage.getItem('kop.market.activeTab')}catch{return null}})();
 let tab=tabs.includes(savedTab)?savedTab:'Évolution des prix',selected=['bois','fer'],days=30,filter='',history=[];
@@ -51,7 +51,7 @@ function renderChart(){let gs=goods.filter(g=>selected.includes(g.id)),svg=docum
 const npcOffers=[
  {good:'Bois',seller:'Capitaine Jack',price:5,maxQty:10000,alliance:false},
  {good:'Pierre',seller:'Capitaine Jack',price:8,maxQty:8000,alliance:false},
- {good:'Vivres',seller:'Capitaine Jack',price:12,maxQty:10000,alliance:false},
+ {good:'Provisions',seller:'Capitaine Jack',price:12,maxQty:10000,alliance:false},
  {good:'Tissu',seller:'Corsaire Luna',price:13,maxQty:6000,alliance:false},
  {good:'Fer',seller:'Barbe Noire',price:22,maxQty:5000,alliance:false},
  {good:'Aether',seller:'Corsaire Luna',price:82,maxQty:1000,alliance:false}
