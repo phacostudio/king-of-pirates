@@ -815,6 +815,23 @@ function renderControlPanel(){
  }
  document.getElementById('controlShips').innerHTML+=flagshipWorkStatus();
  document.getElementById('controlExpeditions').innerHTML=exp.length?'<div class="queue-list">'+exp.slice(0,20).map(e=>{const d=islands.find(i=>i.id===e.island),ship=shipDefs.find(s=>s.id===e.ship);return row('🧭 '+escapeHTML(d?.name||'Destination'),(ship?.icon||'🚢')+' '+escapeHTML(ship?.name||'Navire')+' · En mer','Retour dans '+queueTime((e.ends-now)/1000),Number.isFinite(e.starts)?progress(e.starts,e.ends):null,true)}).join('')+'</div>'+(exp.length>20?'<p class="small">+'+(exp.length-20)+' autres expéditions</p>':''):'<p class="queue-empty">Aucune expédition en cours.</p>';
+ // Ouvrir automatiquement les rubriques qui ont une activité réelle.
+ // Ne pas réinitialiser un volet à chaque rafraîchissement : l'utilisateur peut le replier.
+ const activeSections={
+  controlShips:ships.length>0||(state.flagshipPartQueue||[]).length>0,
+  controlExpeditions:exp.length>0,
+  controlResearch:(state.researchJobs||[]).length>0||!!state.academyJob,
+  controlBattles:false, // Les combats du prototype sont instantanés.
+  controlEspionage:spyMissions.length>0,
+  controlMovements:exp.length>0
+ };
+ for(const [id,active] of Object.entries(activeSections)){
+  const fold=document.getElementById(id)?.closest('details.control-fold');
+  if(!fold)continue;
+  const previous=fold.dataset.activityState;
+  if(previous===undefined||previous!==String(active))fold.open=active;
+  fold.dataset.activityState=String(active);
+ }
 }
 function activeJob(){return state.job&&defs.some(d=>d.id===state.job.id)?state.job:null}
 function finishJob(){
