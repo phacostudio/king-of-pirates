@@ -120,7 +120,11 @@ function rate(id){return rateAtLevel(id,state.levels[id])}
 function capacity(id){const storageBonus=1+.02*researchLevel("islandStorage");const base=1000+state.levels[id]*600;const productionReserve=rate(id)*3600*12;return Math.ceil(Math.max(base,productionReserve)*storageBonus)}
 function advance(){const now=Date.now(),seconds=Math.min(Math.max(0,(now-state.last)/1000),86400);for(const d of defs)state.res[d.id]=Math.min(capacity(d.id),state.res[d.id]+seconds*rate(d.id));state.last=now}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));document.getElementById('saveStatus').textContent='✓ Sauvegarde locale active'}catch{document.getElementById('saveStatus').textContent='⚠ Sauvegarde indisponible sur ce navigateur'}}
-function progressionCostFactor(level){const n=Math.max(0,level);const legacy=Math.pow(1.055,n)*(1+Math.pow(Math.max(0,n-20)/55,2)*1.5);const late=Math.pow(Math.max(0,n-20)/80,1.6);return legacy*(1+11*late)}
+function progressionCostFactor(level){const n=Math.max(0,level);const legacy=Math.pow(1.055,n)*(1+Math.pow(Math.max(0,n-20)/55,2)*1.5);const late=Math.pow(Math.max(0,n-20)/80,1.6);const previous=1+11*late;
+// Les coûts exigent davantage d'accumulation dès le milieu de partie,
+// sans dépasser les réserves disponibles aux niveaux avancés.
+const accumulation=n<=20?1:n<=50?1+5*Math.pow((n-20)/30,1.35):n<=80?6-2*(n-50)/30:Math.max(3,4-(n-80)/20);
+return legacy*previous*accumulation}
 function cost(id,level=state.levels[id]){const factor=progressionCostFactor(level);return {wood:Math.ceil(35*factor),stone:Math.ceil(25*factor),gold:Math.ceil(20*factor)}}
 function canBuy(id){const c=cost(id);return Object.keys(c).every(k=>state.res[k]>=c[k])}
 function notify(msg){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=msg;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.remove(),3200)}
