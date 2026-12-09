@@ -1346,4 +1346,31 @@ document.addEventListener('click',event=>{
  const last=localStorage.getItem('kop-last-tab');
  if(last&&document.getElementById(last)?.classList.contains('view')&&typeof tab==='function')tab(last);
 })();
-</script><script id="kop-wood-themes-js">(function(){const allowed=["clair","miel","sombre","vieilli","acajou","calcine"];const key='kop-wood-theme';const options=document.querySelectorAll('input[name="woodTheme"]');let chosen='vieilli';try{const stored=localStorage.getItem(key);if(allowed.includes(stored))chosen=stored}catch(e){}function apply(id){if(!allowed.includes(id))return;document.body.dataset.woodTheme=id;options.forEach(o=>o.checked=o.value===id)}apply(chosen);options.forEach(o=>o.addEventListener('change',()=>{if(!o.checked)return;apply(o.value);try{localStorage.setItem(key,o.value)}catch(e){}const status=document.getElementById('settingsSaved');if(status)status.textContent='Thème de bois enregistré : '+o.closest('label').textContent.trim()}))})();</script></body></html>
+</script><script id="kop-wood-themes-js">(function(){const allowed=["clair","miel","sombre","vieilli","acajou","calcine"];const key='kop-wood-theme';const options=document.querySelectorAll('input[name="woodTheme"]');let chosen='vieilli';try{const stored=localStorage.getItem(key);if(allowed.includes(stored))chosen=stored}catch(e){}function apply(id){if(!allowed.includes(id))return;document.body.dataset.woodTheme=id;options.forEach(o=>o.checked=o.value===id)}apply(chosen);options.forEach(o=>o.addEventListener('change',()=>{if(!o.checked)return;apply(o.value);try{localStorage.setItem(key,o.value)}catch(e){}const status=document.getElementById('settingsSaved');if(status)status.textContent='Thème de bois enregistré : '+o.closest('label').textContent.trim()}))})();</script><script id="kop-window-persistence-v1">
+(function(){
+ const key='kop-ui-open-state-v1';
+ const load=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){return {}}};
+ const save=x=>{try{localStorage.setItem(key,JSON.stringify(x))}catch(e){}};
+ const panels=['settingsPanel','mailboxPanel'];
+ const current=load();
+ const details=[...document.querySelectorAll('details')];
+ const stableKey=el=>{
+   if(el.id)return 'id:'+el.id;
+   const parent=el.closest('.view,.nav');
+   if(!parent)return null;
+   const scope=parent.id||'nav';
+   return scope+':details:'+([...parent.querySelectorAll('details')].indexOf(el));
+ };
+ // Restaurer les accordéons et sous-onglets, même dans les sections masquées.
+ details.forEach(el=>{const k=stableKey(el);if(k&&typeof current[k]==='boolean')el.open=current[k]});
+ // Restaurer les fenêtres flottantes après l'initialisation des scripts existants.
+ panels.forEach(id=>{const el=document.getElementById(id);const btn=document.getElementById(id==='settingsPanel'?'settingsToggle':'mailboxToggle');if(el&&btn&&current[id]===true){el.hidden=false;btn.setAttribute('aria-expanded','true')}});
+ if(current.settingsPanel&&current.mailboxPanel){const el=document.getElementById('mailboxPanel'),btn=document.getElementById('mailboxToggle');if(el)el.hidden=true;if(btn)btn.setAttribute('aria-expanded','false')}
+ const capture=()=>{const state=load();details.forEach(el=>{const k=stableKey(el);if(k)state[k]=el.open});panels.forEach(id=>{const el=document.getElementById(id);if(el)state[id]=!el.hidden});save(state)};
+ // Capturer l'état après les gestionnaires de clic et les fermetures par Échap.
+ document.addEventListener('toggle',e=>{if(e.target instanceof HTMLDetailsElement)capture()},true);
+ document.addEventListener('click',()=>queueMicrotask(capture));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(capture)});
+ window.addEventListener('pagehide',capture);
+})();
+</script></body></html>
