@@ -145,3 +145,16 @@ html body nav.nav > details.nav-group > summary > .kop-ink {
   opacity:1!important;
   mix-blend-mode:normal!important;
 }
+
+/* Encre brune V12 : titres et sous-onglets, y compris texte encapsulé. */
+html body nav.nav > button,
+html body nav.nav > details.nav-group > summary,
+html body nav.nav > details.nav-group .nav-group-items > button,
+html body nav.nav > button *,
+html body nav.nav > details.nav-group > summary *,
+html body nav.nav > details.nav-group .nav-group-items > button * {
+  color:#4A2C18!important;
+  -webkit-text-fill-color:#4A2C18!important;
+  -webkit-text-stroke:0 transparent!important;
+  text-shadow:none!important;
+}
