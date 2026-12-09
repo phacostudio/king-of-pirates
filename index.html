@@ -71,6 +71,32 @@ button:hover,input:hover,select:hover,.sea-pin:hover{translate:none}
 .nav details.nav-group[open]>.nav-group-items{transform-origin:top center;animation:kopScrollReveal .48s cubic-bezier(.2,.7,.2,1) both!important;will-change:clip-path}
 #control details[open],#buildings details[open],#academy details[open],.section details.control-fold[open],.section details.research-category[open],.section details.building[open]{animation:kopScrollContent .48s cubic-bezier(.2,.7,.2,1) both;transform-origin:top center}
 @media(prefers-reduced-motion:reduce){.nav details.nav-group[open]>.nav-group-items,#control details[open],#buildings details[open],#academy details[open],.section details.control-fold[open],.section details.research-category[open],.section details.building[open]{animation:none!important;will-change:auto!important}}
+
+/* KOP — rouleaux visibles et descente du rouleau inférieur, v2 */
+@keyframes kopPaperDrop{from{max-height:0;opacity:0;transform:translateY(-9px)}to{max-height:1800px;opacity:1;transform:translateY(0)}}
+@keyframes kopRollDrop{from{transform:translateY(-18px) rotate(-5deg);opacity:.5}to{transform:translateY(0) rotate(0);opacity:1}}
+#control details.control-fold,#control details.building,#buildings details.building,#academy details.research-category{
+ position:relative!important;overflow:visible!important;isolation:isolate;
+ padding-bottom:13px!important;
+}
+#control details.control-fold>summary,#control details.building>summary,#buildings details.building>summary,#academy details.research-category>summary{
+ position:relative!important;z-index:2;
+ background:transparent url('assets/parchemin-menu.svg?v=1') center/100% 100% no-repeat!important;
+}
+#control details.control-fold::after,#control details.building::after,#buildings details.building::after,#academy details.research-category::after{
+ content:"";position:absolute;z-index:3;left:5%;right:5%;bottom:0;height:17px;pointer-events:none;
+ border-radius:45% 45% 50% 50%;
+ background:linear-gradient(to bottom,#6c3b1b 0%,#d9a568 16%,#f6d49a 32%,#b8793e 65%,#633717 88%,#2d190f 100%);
+ border:1px solid #6c3b1b;box-shadow:0 4px 6px #0005,inset 0 1px 2px #fff6;
+}
+#control details.control-fold[open],#control details.building[open],#buildings details.building[open],#academy details.research-category[open]{
+ background:linear-gradient(90deg,#ab743e 0%,#eed09b 5%,#fae8c4 16%,#f5ddb0 50%,#f8e4bb 84%,#bb8348 96%,#8b552e 100%)!important;
+ border:0!important;border-radius:6px!important;box-shadow:0 6px 14px #0004,inset 0 0 16px #75411e55!important;
+ animation:none!important;
+}
+#control details.control-fold[open]::after,#control details.building[open]::after,#buildings details.building[open]::after,#academy details.research-category[open]::after{animation:kopRollDrop .55s cubic-bezier(.16,.8,.24,1) both}
+#control details.control-fold[open]>.control-fold-body,#control details.building[open]>.control-fold-body,#buildings details.building[open]>.control-fold-body,#academy details.research-category[open]>.control-fold-body{animation:kopPaperDrop .55s ease-out both;overflow:hidden}
+@media(prefers-reduced-motion:reduce){#control details.control-fold[open]::after,#control details.building[open]::after,#buildings details.building[open]::after,#academy details.research-category[open]::after,#control details[open]>.control-fold-body,#buildings details[open]>.control-fold-body,#academy details[open]>.control-fold-body{animation:none!important}}
 </style><style id="market-scroll-stability">html,body,#market,#market .section,#marketFrame{overflow-anchor:none!important}
 /* KOP — Parchemins déroulants : habillage uniquement, aucune logique modifiée */
 :root{--scroll-paper:#f5dfab;--scroll-ink:#352515;--scroll-edge:#8b582d}
