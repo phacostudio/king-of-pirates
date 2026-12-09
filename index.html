@@ -187,8 +187,28 @@ const researchDefs=[
 function researchLevel(id){return Math.max(0,Math.min(100,Math.floor(Number(state.researchLevels?.[id])||0)))}
 function researchPending(id){return researchLevel(id)+state.researchJobs.filter(j=>j.id===id).length}
 function researchLevelLimit(d){const resource=d.id.startsWith("island")?d.id.slice(6).toLowerCase():null;return resource&&resource!=="storage"&&defs.some(x=>x.id===resource)?Math.min(state.academyLevel,state.levels[resource]):state.academyLevel}
-function researchCost(d,level){const primary=balancedPrimaryCost(level-1,30);const entries=Object.entries(d.cost);return Object.fromEntries(entries.map(([id,v],i)=>[id,Math.ceil(primary*(i===0?1:2/3)*({wood:1,food:1,stone:.8,gold:.7,iron:.65,aether:.2}[id]||1))]))}
-function researchDuration(level){return Math.ceil(durationFor('research',level-1)*1.25)*1000}
+// Économie V0.2 : chaque recherche est valorisée selon la production d'un bâtiment
+// du même niveau (sans bonus de recherche ni réglage personnel de production).
+// Les coefficients reflètent la rareté des ressources et le bénéfice de la recherche.
+function researchCost(d,level){
+ const n=Math.max(1,Math.min(100,Math.floor(level)));
+ const phase=n<=20?1:n<=90?1+2*Math.pow((n-20)/70,1.5):3*Math.pow(1.22,n-90);
+ const minutes=n<=20?3+0.6*n:n<=90?15+105*Math.pow((n-20)/70,1.7):120;
+ const military=d.id.startsWith('ally')||d.id.startsWith('main')||d.id.startsWith('all');
+ const weight=military?1.3:1;
+ const entries=Object.keys(d.cost);
+ return Object.fromEntries(entries.map((id,i)=>{
+  const [base,gain]=productionRates[id]||[1,0];
+  const perMinute=(base+n*gain)*(1+Math.max(0,n-90)*.1);
+  const allocation=i===0?.65:.35;
+  return [id,Math.max(1,Math.ceil(perMinute*minutes*phase*weight*allocation))];
+ }));
+}
+function researchDuration(level){
+ const n=Math.max(1,Math.min(100,Math.floor(level)));
+ const seconds=n<=20?45+n*20:n<=90?445+Math.pow((n-20)/70,2)*86400:n<=100?(n-89)*86400:864000;
+ return Math.ceil(seconds*1.25)*1000;
+}
 function researchTotals(d,q){const total={};let duration=0;for(let n=1;n<=q;n++){const lvl=researchPending(d.id)+n;for(const [id,v] of Object.entries(researchCost(d,lvl)))total[id]=(total[id]||0)+v;duration+=researchDuration(lvl)}return {total,duration}}
 function researchMax(d){const budget={...state.res};let n=0;for(let lvl=researchPending(d.id)+1;lvl<=researchLevelLimit(d);lvl++){const cost=researchCost(d,lvl);if(Object.entries(cost).some(([id,v])=>budget[id]<v))break;for(const [id,v] of Object.entries(cost))budget[id]-=v;n++}return n}
 function finishResearch(){let changed=false;while(state.researchJobs.length&&Date.now()>=state.researchJobs[0].ends){const j=state.researchJobs.shift();if(researchDefs.some(d=>d.id===j.id)){state.researchLevels[j.id]=Math.max(researchLevel(j.id),j.level);state.log.unshift('Recherche terminée : '+j.name+' niveau '+j.level);changed=true}}if(changed){state.log=state.log.slice(0,20);save()}}
