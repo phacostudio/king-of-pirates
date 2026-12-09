@@ -117,7 +117,7 @@ function rateAtLevel(id,level){
  return (base+n*gain)*prestige/60*(state.economy[id]/100)*research;
 }
 function rate(id){return rateAtLevel(id,state.levels[id])}
-function capacity(id){const storageBonus=1+.02*researchLevel("islandStorage");const base=1000+state.levels[id]*600;const productionReserve=rate(id)*3600*12;const lateReserve=12000000*Math.pow(Math.max(0,state.levels[id])/99,5);return Math.ceil(Math.max(base,productionReserve,lateReserve)*storageBonus)}
+function capacity(id){const storageBonus=1+.02*researchLevel("islandStorage");const base=1000+state.levels[id]*600;const productionReserve=rate(id)*3600*12;const lateReserve=12000000*Math.pow(Math.max(0,state.levels[id])/99,5);const nextUpgradeReserve=state.levels[id]<100?balancedPrimaryCost(state.levels[id],35)*1.2:12000000;return Math.ceil(Math.max(base,productionReserve,lateReserve,nextUpgradeReserve)*storageBonus)}
 function advance(){const now=Date.now(),seconds=Math.min(Math.max(0,(now-state.last)/1000),86400);for(const d of defs)state.res[d.id]=Math.min(capacity(d.id),state.res[d.id]+seconds*rate(d.id));state.last=now}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));document.getElementById('saveStatus').textContent='✓ Sauvegarde locale active'}catch{document.getElementById('saveStatus').textContent='⚠ Sauvegarde indisponible sur ce navigateur'}}
 function progressionCostFactor(level){const n=Math.max(0,level);const legacy=Math.pow(1.055,n)*(1+Math.pow(Math.max(0,n-20)/55,2)*1.5);const late=Math.pow(Math.max(0,n-20)/80,1.6);const previous=1+11*late;
