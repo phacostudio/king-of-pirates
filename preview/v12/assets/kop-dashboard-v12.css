@@ -107,3 +107,17 @@ html body .nav > .nav-group .nav-group-items > button:is(:hover,:active,:focus,.
 @media(prefers-reduced-motion:reduce){
   html body .nav > .nav-group .nav-group-items{animation:none!important}
 }
+
+/* V12 finition : centrage identique pour tous les titres, sur une ou plusieurs lignes. */
+html body .nav > button,
+html body .nav > .nav-group > summary {
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+  min-height:86px!important;padding:17px 24px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  text-align:center!important;text-align-last:center!important;
+  white-space:normal!important;overflow-wrap:normal!important;
+  line-height:1.28!important;gap:5px!important;
+  margin-left:0!important;margin-right:0!important;
+}
+html body .nav > .nav-group > summary {min-height:86px!important}
+html body .nav > button {flex-shrink:0!important}
