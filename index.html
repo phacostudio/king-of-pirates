@@ -1083,4 +1083,26 @@ setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();if(hove
 </script><script>
 document.getElementById('buildingsWarehouseLink')?.addEventListener('click',()=>document.querySelector('[data-tab="infrastructure"]')?.click());
 </script>
-<script>document.querySelector('.nav')?.addEventListener('click',event=>{const btn=event.target.closest('button[data-tab]');if(btn){const group=btn.closest('details.nav-group');if(group)group.open=true;}});</script></body></html>
+<script>
+/* Mémoriser uniquement l'état des trois groupes de navigation sur cet appareil. */
+(function(){
+ const groups=[...document.querySelectorAll('.nav details.nav-group')];
+ const key='kop-nav-groups-v1';
+ let stored={};
+ try{stored=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+ groups.forEach((group,index)=>{
+  if(typeof stored[index]==='boolean')group.open=stored[index];
+  group.addEventListener('toggle',()=>{
+   try{
+    const states={};
+    groups.forEach((item,i)=>states[i]=item.open);
+    localStorage.setItem(key,JSON.stringify(states));
+   }catch(e){}
+  });
+ });
+ document.querySelector('.nav')?.addEventListener('click',event=>{
+  const btn=event.target.closest('button[data-tab]');
+  if(btn){const group=btn.closest('details.nav-group');if(group)group.open=true;}
+ });
+})();
+</script></body></html>
