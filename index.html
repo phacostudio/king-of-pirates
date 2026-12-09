@@ -278,11 +278,11 @@ function renderEconomy(){renderFleetGroups();const grid=document.getElementById(
 document.getElementById('economyGrid').addEventListener('change',e=>{const id=e.target.dataset.production;if(!defs.some(d=>d.id===id))return;advance();state.economy[id]=Math.max(0,Math.min(100,Number(e.target.value)||0));save();render();notify('⚙️ Production '+defs.find(d=>d.id===id).label+' : '+state.economy[id]+' %')});
 /* V1.0 — Combat naval PvE : dégâts persistants, butin et réparations. */
 const enemies=[
-{id:'raider',name:'Pilleurs des Récifs',icon:'🏴‍☠️',hp:40,attack:7,defense:2,fleet:[{hp:40,attack:7,defense:2}],reward:{gold:45,wood:25}},
-{id:'corsair',name:'Corsaires de la Fracture',icon:'⚔️',hp:165,attack:23,defense:4,fleet:[{hp:95,attack:13,defense:4},{hp:35,attack:5,defense:2},{hp:35,attack:5,defense:2}],reward:{gold:95,iron:40}},
-{id:'phantom',name:'Galion des Ombres',icon:'👻',hp:365,attack:47,defense:7,fleet:[{hp:175,attack:19,defense:7},{hp:95,attack:14,defense:4},{hp:95,attack:14,defense:4}],reward:{gold:160,aether:22}}
+{id:'raider',name:'Pilleurs des Récifs',icon:'🏴‍☠️',hp:40,attack:7,defense:2,fleet:[{hp:40,attack:7,defense:2}],reward:{gold:55,wood:35}},
+{id:'corsair',name:'Corsaires de la Fracture',icon:'⚔️',hp:165,attack:23,defense:4,fleet:[{hp:95,attack:13,defense:4},{hp:35,attack:5,defense:2},{hp:35,attack:5,defense:2}],reward:{gold:150,iron:65}},
+{id:'phantom',name:'Galion des Ombres',icon:'👻',hp:365,attack:47,defense:7,fleet:[{hp:175,attack:19,defense:7},{hp:95,attack:14,defense:4},{hp:95,attack:14,defense:4}],reward:{gold:300,aether:35,wood:100}}
 ];
-enemies.push({id:'convoy',name:'Convoi marchand escorté',icon:'🪙',hp:245,attack:34,defense:5,fleet:[{hp:105,attack:10,defense:5},{hp:55,attack:9,defense:3},{hp:55,attack:9,defense:3},{hp:30,attack:6,defense:2}],reward:{gold:210,wood:70,iron:35}});
+enemies.push({id:'convoy',name:'Convoi marchand escorté',icon:'🪙',hp:245,attack:34,defense:5,fleet:[{hp:105,attack:10,defense:5},{hp:55,attack:9,defense:3},{hp:55,attack:9,defense:3},{hp:30,attack:6,defense:2}],reward:{gold:240,wood:100,iron:55}});
 let lastBattleText='';
 function navalBonus(id,index){const main=index===state.flagshipIndex;const get=k=>Math.max(0,Math.min(100,Number(state.researchLevels?.[k])||0));return {hull:main?1+.02*get('mainHull'):1+.02*get('allyCoque'),armor:main?0:Math.min(.75,.01*get('allyHull')),attack:1+.02*get(main?'mainGuns':'allyGuns'),speed:(1+.01*get('allNavigation')+.015*get('allAether'))*(main?1+.015*get('mainHandling'):1+.015*get('allySpeed')),cargo:(1+.015*get('allCargo'))*(main?1+.015*get('mainGear'):1+.02*get('allyCargo')),accuracy:Math.min(.98,.8+.015*get('allAccuracy')+(main?0:.015*get('allyAccuracy')))}}
 function captainPart(id,index){return index===state.flagshipIndex?Math.max(0,Number(state.flagshipParts?.[id])||0):0}
