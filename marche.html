@@ -37,7 +37,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 </style></head><body><div class="shell"><main><h2>⚓ Marché mondial</h2><p class="muted">Commerce libre des sept océans · Démonstration locale</p><nav class="tabs" id="tabs"></nav><section id="content"></section><footer>V3 · Prix et annonces fictifs · Aucun achat réel, aucun serveur connecté · Site GitHub non modifié.</footer></main></div>
 <script>
 'use strict';
-const goods=[{id:'bois',name:'Bois',icon:'🪵',base:5,color:'#f2c879'},{id:'tissu',name:'Tissu',icon:'🧵',base:13,color:'#ed8cb4'},{id:'pierre',name:'Minerai',icon:'🪨',base:8,color:'#8dd39c'},{id:'vivres',name:'Provisions',icon:'🍖',base:12,color:'#db9b65'},{id:'aether',name:'Cristaux mystiques',icon:'💎',base:82,color:'#ba9cf6'}];
+const goods=[{id:'bois',name:'Bois',icon:'🪵',base:5,color:'#f2c879'},{id:'tissu',name:'Tissu',icon:'🧵',base:13,color:'#ed8cb4'},{id:'pierre',name:'Minerai',icon:'🪨',base:8,color:'#8dd39c'},{id:'vivres',name:'Provisions',icon:'🍖',base:12,color:'#db9b65'}];
 const tabs=['Acheter','Vendre','Mes annonces',"Offres d'achat","Marché de l'alliance",'Évolution des prix','Mes transactions'];
 const savedTab=(()=>{try{return localStorage.getItem('kop.market.activeTab')}catch{return null}})();
 let tab=tabs.includes(savedTab)?savedTab:'Évolution des prix',selected=['bois','pierre'],days=30,filter='',history=[];
@@ -52,10 +52,10 @@ const npcOffers=[
  {good:'Bois',seller:'Capitaine Jack',price:5,maxQty:10000,alliance:false},
  {good:'Minerai',seller:'Capitaine Jack',price:8,maxQty:8000,alliance:false},
  {good:'Provisions',seller:'Capitaine Jack',price:12,maxQty:10000,alliance:false},
- {good:'Tissu',seller:'Corsaire Luna',price:13,maxQty:6000,alliance:false},
- {good:'Cristaux mystiques',seller:'Corsaire Luna',price:82,maxQty:1000,alliance:false}
+ {good:'Tissu',seller:'Corsaire Luna',price:13,maxQty:6000,alliance:false}
 ];
-const npcStockKey='kop.market.npcDailyStock.v2';
+const npcStockKey='kop.market.npcDailyStock.v3';
+const previousNpcStockKey='kop.market.npcDailyStock.v2';
 const legacyNpcStockKey='kop.market.npcDailyStock.v1';
 function parisDay(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
 function loadNpcStock(){
@@ -66,11 +66,17 @@ function loadNpcStock(){
    return saved.qty.map((q,i)=>Number.isSafeInteger(q)?Math.max(0,Math.min(npcOffers[i].maxQty,q)):npcOffers[i].maxQty);
   }
  }catch{}
- // Conserver les achats de la journée après retrait de l'offre de fer.
+ // Conserver les achats du jour lors de la suppression des cristaux du marché.
+ try{
+  const previous=JSON.parse(localStorage.getItem(previousNpcStockKey)||'null');
+  if(previous&&previous.day===day&&Array.isArray(previous.qty)&&previous.qty.length===5){
+   return previous.qty.slice(0,4).map((q,i)=>Number.isSafeInteger(q)?Math.max(0,Math.min(npcOffers[i].maxQty,q)):npcOffers[i].maxQty);
+  }
+ }catch{}
  try{
   const legacy=JSON.parse(localStorage.getItem(legacyNpcStockKey)||'null');
   if(legacy&&legacy.day===day&&Array.isArray(legacy.qty)&&legacy.qty.length===6){
-   const indexes=[0,1,2,3,5];
+   const indexes=[0,1,2,3];
    return indexes.map((oldIndex,i)=>Number.isSafeInteger(legacy.qty[oldIndex])?Math.max(0,Math.min(npcOffers[i].maxQty,legacy.qty[oldIndex])):npcOffers[i].maxQty);
   }
  }catch{}
