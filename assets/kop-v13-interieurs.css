@@ -88,3 +88,46 @@
 #buildings #academyBuildingFold>summary *{background:transparent!important;box-shadow:none!important}
 #buildings #buildingGrid>details.building,
 #buildings #academyBuildingFold{min-width:0!important}
+
+/* V13.2 — papier moins large que les rouleaux, sans fond rectangulaire. */
+#buildings .building,
+#buildings details.building{
+ background-color:transparent!important;
+ background-image:url("kop-v12/papier.png")!important;
+ background-position:center center!important;
+ background-size:calc(100% - 46px) 100%!important;
+ background-repeat:no-repeat!important;
+ box-shadow:none!important;
+ border:0!important;outline:0!important;
+}
+#buildings .building::before,#buildings details.building::before,
+#buildings .building::after,#buildings details.building::after{
+ left:0!important;width:100%!important;
+ background-color:transparent!important;
+ border:0!important;box-shadow:none!important;outline:0!important;
+}
+#buildings #buildingGrid>details.building,
+#buildings #academyBuildingFold{border:0!important;outline:0!important;box-shadow:none!important}
+#buildings #buildingGrid>details.building>summary,
+#buildings #academyBuildingFold>summary{
+ background:transparent!important;border:0!important;outline:0!important;
+ box-shadow:none!important;text-align:center!important;
+ font-size:clamp(12px,1.2vw,17px)!important;
+ padding:7px 2px!important;gap:3px!important;
+}
+#buildings #buildingGrid>details.building>summary::before,
+#buildings #academyBuildingFold>summary::before{content:none!important;display:none!important}
+#buildings #buildingGrid>details.building>summary::after,
+#buildings #academyBuildingFold>summary::after{
+ background:none!important;border:0!important;box-shadow:none!important;
+ font-size:15px!important;margin-left:4px!important;
+}
+#buildings #buildingGrid>details.building>summary *,
+#buildings #academyBuildingFold>summary *{
+ background:none!important;border:0!important;box-shadow:none!important;
+}
+#buildings #buildingGrid>details.building:not([open]){overflow:visible!important}
+@media(max-width:700px){
+ #buildings .building,#buildings details.building{background-size:calc(100% - 28px) 100%!important}
+ #buildings #buildingGrid>details.building>summary{font-size:12px!important}
+}
