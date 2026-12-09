@@ -102,3 +102,41 @@
 }
 .nav>.nav-group .nav-group-items>button::before,
 .nav>.nav-group .nav-group-items>button::after{content:none!important;display:none!important}
+
+/* V12 correctif interactions : aucun ancien fond bronze au survol, clic ou focus. */
+html body .nav > button:hover,
+html body .nav > button:focus,
+html body .nav > button:focus-visible,
+html body .nav > button:active,
+html body .nav > button.active,
+html body .nav > button.active:hover,
+html body .nav > .nav-group > summary:hover,
+html body .nav > .nav-group > summary:focus,
+html body .nav > .nav-group > summary:focus-visible,
+html body .nav > .nav-group > summary:active,
+html body .nav > .nav-group[open] > summary,
+html body .nav > .nav-group[open] > summary:hover {
+  background:transparent url("kop-v12/papier.png") center / 100% 100% no-repeat!important;
+  background-color:transparent!important;
+  border:0!important;border-image:none!important;
+  box-shadow:none!important;color:#38200f!important;
+  outline:0!important;text-decoration:none!important;
+}
+html body .nav > .nav-group .nav-group-items > button:hover,
+html body .nav > .nav-group .nav-group-items > button:focus,
+html body .nav > .nav-group .nav-group-items > button:focus-visible,
+html body .nav > .nav-group .nav-group-items > button:active,
+html body .nav > .nav-group .nav-group-items > button.active {
+  background:transparent none!important;background-color:transparent!important;
+  border:0!important;border-image:none!important;box-shadow:none!important;
+  color:#38200f!important;outline:0!important;
+}
+html body .nav > button:hover::before,
+html body .nav > button.active::before,
+html body .nav > .nav-group > summary:hover::before {
+  background:url("kop-v12/rouleau_haut.png") center / 100% 100% no-repeat!important;
+}
+html body .nav > button:hover::after,
+html body .nav > button.active::after {
+  background:url("kop-v12/rouleau_bas.png") center / 100% 100% no-repeat!important;
+}
