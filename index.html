@@ -921,6 +921,7 @@ setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();if(hove
   groups.forEach(group=>{
    if(group.map){section.appendChild(group.map);return}
    if(!group.nodes.length)return;
+   if(id==='map'&&group.title===titles.map){group.nodes.forEach(node=>section.appendChild(node));return}
    section.appendChild(makeFold(group.title,group.nodes));
   });
  });
