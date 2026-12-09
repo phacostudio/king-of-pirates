@@ -44,6 +44,25 @@ button:hover,input:hover,select:hover,.sea-pin:hover{translate:none}
 @keyframes kopUnroll{from{opacity:.3;transform:scaleY(.75)}to{opacity:1;transform:scaleY(1)}}
 @media(max-width:800px){.nav{background-size:100% auto!important}.nav>button,.nav>.nav-group>summary{min-height:56px!important;font-size:14px!important}.nav .nav-group-items>button{font-size:13px!important}}
 @media(prefers-reduced-motion:reduce){.nav .nav-group-items{animation:none!important}}
+/* KOP — unification du parchemin pour panneaux dépliables */
+#control details,#buildings details,#academy details,.view details:not(.nav-group){min-width:0}
+#control details>summary,#buildings details>summary,#academy details>summary{
+ background:transparent url('assets/parchemin-menu.svg?v=1') center/100% 100% no-repeat!important;
+ color:#301b0e!important;border:0!important;border-radius:0!important;
+ min-height:60px;padding:14px 38px!important;font-family:Georgia,serif!important;
+ font-weight:800!important;text-shadow:0 1px #ffe7b3!important;
+ cursor:pointer;overflow-wrap:anywhere;box-shadow:none!important
+}
+#control details[open],#buildings details[open],#academy details[open]{
+ background:linear-gradient(100deg,#ad7540,#f3d5a0 9%,#fce6b9 50%,#d6a363 91%,#955e30)!important;
+ border:3px solid #865326!important;border-radius:12px!important;
+ box-shadow:inset 0 0 18px #75411e44,0 6px 12px #0003!important;
+ color:#2c1b10!important
+}
+#control details[open]>summary,#buildings details[open]>summary,#academy details[open]>summary{
+ margin:0 0 6px!important;animation:kopUnroll .23s ease-out
+}
+@media(max-width:800px){#control details>summary,#buildings details>summary,#academy details>summary{padding:12px 22px!important}}
 </style><style id="market-scroll-stability">html,body,#market,#market .section,#marketFrame{overflow-anchor:none!important}
 /* KOP — Parchemins déroulants : habillage uniquement, aucune logique modifiée */
 :root{--scroll-paper:#f5dfab;--scroll-ink:#352515;--scroll-edge:#8b582d}
