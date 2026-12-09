@@ -738,7 +738,8 @@ function renderControlPanel(){
  document.getElementById('controlBattles').innerHTML='<p class="queue-empty">Aucune bataille en cours.</p>';
  const spyMissions=Array.isArray(state.spyMissions)?state.spyMissions:[];
  document.getElementById('controlEspionage').innerHTML=spyMissions.length?'<div class="queue-list">'+spyMissions.slice(0,20).map(m=>'<div class="queue-row active"><div><strong>🕵️ CP-0 · '+escapeHTML(String(m.destination||'Destination inconnue'))+'</strong><small>Mission d’espionnage en cours</small></div><strong>'+queueTime((Number(m.ends)||now)-now)+'</strong></div>').join('')+'</div>':'<p class="queue-empty">Aucune mission d’espionnage en cours.</p><p class="small">Les missions CP-0 seront disponibles lors de l’activation de l’espionnage.</p>';
- document.getElementById('controlSummary').innerHTML='<button type="button" class="queue-pill" data-control-shortcut="buildings" title="Ouvrir les bâtiments de l’île">🏗️ '+jobs.length+' amélioration(s)</button><button type="button" class="queue-pill" data-control-shortcut="academy" title="Ouvrir l’Académie navale">🏛️ Académie niv. '+state.academyLevel+(state.academyJob?' · amélioration en cours':'')+'</button><button type="button" class="queue-pill" data-control-shortcut="research" title="Ouvrir les domaines de recherche">🔬 '+(state.researchJobs||[]).length+' recherche(s)</button><button type="button" class="queue-pill" data-control-shortcut="ships" title="Ouvrir la flotte secondaire">🚢 '+shipCount.toLocaleString('fr-FR')+' navire(s)</button><button type="button" class="queue-pill" data-control-shortcut="expeditions" title="Ouvrir la carte maritime">🧭 '+exp.length+' expédition(s)</button><span class="queue-pill">🕵️ '+spyMissions.length+' espionnage(s)</span>';
+ document.getElementById('controlEspionage').insertAdjacentHTML('beforeend','<div class="small" style="margin-top:12px"><p>🕵️ Reconnaissance CP-0 : navire spécialisé dans les missions d’espionnage.</p><p>Les rapports ennemis et le contre-espionnage nécessitent le futur système multijoueur.</p><button type="button" data-spy-naval>🚢 Voir le CP-0 au chantier naval</button></div>');
+ document.getElementById('controlSummary').innerHTML='<button type="button" class="queue-pill" data-control-shortcut="buildings" title="Ouvrir les bâtiments de l’île">🏗️ '+jobs.length+' amélioration(s)</button><button type="button" class="queue-pill" data-control-shortcut="academy" title="Ouvrir l’Académie navale">🏛️ Académie niv. '+state.academyLevel+(state.academyJob?' · amélioration en cours':'')+'</button><button type="button" class="queue-pill" data-control-shortcut="research" title="Ouvrir les domaines de recherche">🔬 '+(state.researchJobs||[]).length+' recherche(s)</button><button type="button" class="queue-pill" data-control-shortcut="ships" title="Ouvrir la flotte secondaire">🚢 '+shipCount.toLocaleString('fr-FR')+' navire(s)</button><button type="button" class="queue-pill" data-control-shortcut="expeditions" title="Ouvrir la carte maritime">🧭 '+exp.length+' expédition(s)</button><button type="button" class="queue-pill" data-control-shortcut="espionage" title="Ouvrir les informations d’espionnage">🕵️ '+spyMissions.length+' espionnage(s)</button>';
  const row=(title,detail,time,progress,active)=>'<div class="queue-row '+(active?'active':'')+'"><div><strong>'+title+'</strong><small>'+detail+'</small>'+(progress===null?'':'<div class="queue-track"><div class="queue-fill" style="width:'+progress+'%"></div></div>')+'</div><strong>'+time+'</strong></div>';
  const progress=(start,end)=>Math.min(100,Math.max(0,(now-start)/Math.max(1,end-start)*100));
  document.getElementById('controlResearch').innerHTML=(state.researchJobs||[]).length?state.researchJobs.map(j=>row('🔬 '+escapeHTML(j.name),'Recherche en cours',queueTime((j.ends-now)/1000),null,true)).join(''):'<p class="queue-empty">Aucune recherche en cours. Les technologies seront ajoutées prochainement.</p>'+(state.academyJob?'<p class="small">🏛️ Académie navale : niveau '+state.academyJob.level+' · '+queueTime((state.academyJob.ends-now)/1000)+' · '+state.academyQueue.length+' niveau(x) en attente.</p>':'');document.getElementById('controlBuildings').innerHTML=jobs.length?'<p class="small">Fin de la file dans '+queueTime((jobs.at(-1).ends-now)/1000)+'</p><div class="queue-list">'+jobs.slice(0,20).map((j,i)=>{const d=defs.find(x=>x.id===j.id);return row(d.emoji+' '+escapeHTML(d.building),i===0?'⚒️ Chantier en cours':'⏳ En attente · #'+(i+1),i===0?queueTime((j.ends-now)/1000):'Dans '+queueTime((j.starts-now)/1000),i===0?progress(j.starts,j.ends):null,i===0)}).join('')+'</div>'+(jobs.length>20?'<p class="small">+'+(jobs.length-20)+' autres améliorations</p>':''):'<p class="queue-empty">Aucune amélioration en cours.</p>';
@@ -934,6 +935,12 @@ setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();if(hove
  control.addEventListener('click',function(e){
   const shortcut=e.target.closest('[data-control-shortcut]');
   if(shortcut){
+   if(shortcut.dataset.controlShortcut==='espionage'){
+    const panel=document.getElementById('controlEspionage');
+    const fold=panel?.closest('details.control-fold');
+    if(fold){fold.open=true;fold.scrollIntoView({block:'start'});}
+    return;
+   }
    const destination=shortcut.dataset.controlShortcut==='buildings'?'buildings':shortcut.dataset.controlShortcut==='ships'?'naval':shortcut.dataset.controlShortcut==='expeditions'?'map':'academy';
    document.querySelectorAll('.view').forEach(view=>view.classList.toggle('hide',view.id!==destination));
    document.querySelectorAll('[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab===destination));
@@ -953,6 +960,15 @@ setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();if(hove
     const fold=panel?.closest('details.universal-fold');
     if(fold){fold.open=true;fold.scrollIntoView({block:'start'});}
    }
+   return;
+  }
+  const spyNaval=e.target.closest('[data-spy-naval]');
+  if(spyNaval){
+   document.querySelectorAll('.view').forEach(view=>view.classList.toggle('hide',view.id!=='naval'));
+   document.querySelectorAll('[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab==='naval'));
+   const cp=document.getElementById('cp0Status');const fold=cp?.closest('details.universal-fold');
+   if(fold){fold.open=true;fold.scrollIntoView({block:'start'});}
+   try{localStorage.setItem('kop-last-tab','naval')}catch(err){}
    return;
   }
   const summary=e.target.closest('summary');
