@@ -271,8 +271,8 @@ function combatFleet(){
  }
  return {indices:[...used],errors};
 }
+const xpNeed=level=>100*level*level;
 function renderCombat(){
- const xpNeed=level=>100*level*level;
 
  const groups=document.getElementById('combatGroups'),extras=document.getElementById('combatExtras');
  const allFleetInput=document.getElementById('combatUseAllFleet');allFleetInput.checked=combatDraft.allFleet;allFleetInput.disabled=!state.ships.some((ship,i)=>{const def=shipDefs.find(d=>d.id===ship.id);return def&&!shipBusy(i)&&(ship.hp??def.hull)>0});
