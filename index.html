@@ -81,10 +81,10 @@ button:hover,input:hover,select:hover,.sea-pin:hover{translate:none}
 const KEY='kop-aetheria-v02';
 const defs=[
 {id:'wood',icon:'🪵',label:'Bois',building:'Scierie',emoji:'🪓',desc:'Bois pour les chantiers et les navires.'},
-{id:'stone',icon:'🪨',label:'Minerai',building:'Mine de minerai',emoji:'⛏️',desc:'Pierre pour les fortifications.'},
+{id:'stone',icon:'🪨',label:'Minerai',building:'Mine de minerai',emoji:'⛏️',desc:'Minerai de pierre pour les fortifications.'},
 {id:'gold',icon:'🪙',label:'Or',building:'Mine d’or',emoji:'💰',desc:'Or pour financer votre royaume.'},
-{id:'food',icon:'🍖',label:'Provisions',building:'Ferme',emoji:'🌾',desc:'Vivres pour nourrir l’équipage.'},
-{id:'iron',icon:'⚙️',label:'Tissu',building:'Atelier de tissage',emoji:'🧵',desc:'Tissu pour les voiles et équipements.'},
+{id:'food',icon:'🍖',label:'Provisions',building:'Ferme',emoji:'🌾',desc:'Provisions pour nourrir l’équipage.'},
+{id:'iron',icon:'🧵',label:'Tissu',building:'Atelier de tissage',emoji:'🧵',desc:'Tissu pour les voiles et équipements.'},
 {id:'aether',icon:'💎',label:'Cristaux mystiques',building:'Sanctuaire',emoji:'✨',desc:'Cristaux chargés d’énergie d’Aether.'}
 ];
 function fresh(){return {res:{wood:250,stone:220,gold:200,food:260,iron:120,aether:50},levels:Object.fromEntries(defs.map(d=>[d.id,0])),last:Date.now(),log:['Bienvenue au Port de l’Aube !'],job:null,buildingQueue:[],ships:[{id:'captain',hp:220}],fleetGroups:[],islandName:'Port de l’Aube',playerName:'MR Phacochère',shipQueue:[],expeditions:[],discovered:['dawn'],battles:[],combatStats:{pveWins:0,pveLosses:0,pvpWins:0,pvpLosses:0},captainXp:0,captainLevel:1,economy:Object.fromEntries(defs.map(d=>[d.id,100])),flagshipIndex:0,flagshipLevel:0,flagshipParts:{},flagshipPartQueue:[],academyLevel:0,academyJob:null,academyQueue:[],researchJobs:[],researchLevels:{},inventory:[]}}
@@ -136,11 +136,11 @@ const researchDefs=[
 ['allAccuracy','⚓ Recherches communes','Balistique navale','🎯','Précision',.015,'iron','gold'],
 ['allCargo','⚓ Recherches communes','Soutes optimisées','📦','Transport',.015,'wood','stone'],
 ['islandWood','🏝️ Île','Sylviculture','🌲','Production de bois',.02,'wood','gold'],
-['islandStone','🏝️ Île','Extraction minière','🪨','Production de pierre',.02,'stone','iron'],
+['islandStone','🏝️ Île','Extraction minière','🪨','Production de minerai',.02,'stone','iron'],
 ['islandGold','🏝️ Île','Commerce insulaire','🪙','Production d’or',.02,'gold','wood'],
-['islandFood','🏝️ Île','Agriculture insulaire','🌾','Production de nourriture',.02,'food','stone'],
-['islandIron','🏝️ Île','Métallurgie','⚙️','Production de fer',.02,'iron','gold'],
-['islandAether','🏝️ Île','Cristallisation d’Aether','✨','Production d’Aether',.02,'aether','iron'],
+['islandFood','🏝️ Île','Agriculture insulaire','🌾','Production de provisions',.02,'food','stone'],
+['islandIron','🏝️ Île','Tissage','🧵','Production de tissu',.02,'iron','gold'],
+['islandAether','🏝️ Île','Cristallisation d’Aether','✨','Production de cristaux mystiques',.02,'aether','iron'],
 ['islandStorage','🏝️ Île','Entrepôts optimisés','📦','Capacité de stockage',.02,'wood','stone']
 ].map(([id,group,name,icon,effect,bonus,r1,r2])=>({id,group,name,icon,effect,bonus,cost:{[r1]:30,[r2]:20}}));
 function researchLevel(id){return Math.max(0,Math.min(100,Math.floor(Number(state.researchLevels?.[id])||0)))}
@@ -330,7 +330,7 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  const resourceLoot=[];if(win){for(const [id,n] of Object.entries(enemy.reward)){const gained=Math.max(0,Math.min(n,capacity(id)-state.res[id]));state.res[id]=Math.min(capacity(id),state.res[id]+n);resourceLoot.push({id,amount:Math.floor(gained)})}if(earnedItem)addInventoryItem({...earnedItem,quantity:1});}
  const sunk=state.ships.map((ship,i)=>({ship,i})).filter(x=>x.i!==state.flagshipIndex&&(x.ship.hp??1)<=0).map(x=>x.i).sort((a,b)=>b-a);for(const i of sunk){state.ships.splice(i,1);if(i<state.flagshipIndex)state.flagshipIndex--;for(const group of state.fleetGroups||[])group.members=group.members.filter(n=>n!==i).map(n=>n>i?n-1:n);for(const mission of state.expeditions||[]){if(Number.isInteger(mission.shipIndex)&&mission.shipIndex>i)mission.shipIndex--;if(Array.isArray(mission.shipIndices))mission.shipIndices=mission.shipIndices.filter(n=>n!==i).map(n=>n>i?n-1:n)}}if(sunk.length)state.log.unshift('🚢 '+sunk.length+' navire(s) secondaire(s) détruit(s) définitivement au combat.');
  state.combatStats=state.combatStats||{pveWins:0,pveLosses:0,pvpWins:0,pvpLosses:0};if(!draw)state.combatStats[win?'pveWins':'pveLosses']++;state.battles.unshift({mode:'pve',win,draw,tactic,xp:xpEarned,enemy:enemyName,ship:'Flotte ('+fleet.indices.length+' navires)',date:Date.now()});state.battles=state.battles.slice(0,15);
- const resLabels={gold:'🪙 Or',wood:'🪵 Bois',stone:'🪨 Pierre',food:'🍖 Nourriture',iron:'⛓️ Fer',aether:'✨ Aether'};
+ const resLabels={gold:'🪙 Or',wood:'🪵 Bois',stone:'🪨 Minerai',food:'🍖 Provisions',iron:'🧵 Tissu',aether:'💎 Cristaux mystiques'};
  const rewardRows=win?resourceLoot.map(r=>'<li>'+escapeHTML(resLabels[r.id]||r.id)+' : <strong>+'+r.amount+'</strong>'+(r.amount===0?' <small>(stockage plein)</small>':'')+'</li>').join(''):'';
  const resultLabel=win?'🏆 Victoire':draw?'🤝 Match nul':'💀 Défaite';
  const detailRows=lines.map(line=>'<li>'+escapeHTML(line)+'</li>').join('');
