@@ -354,8 +354,8 @@ document.getElementById('startCombat').addEventListener('click',()=>{
  const alive=[...fleet.indices],enemyName=enemy.name,enemyShips=enemy.fleet.map(x=>({...x}));let enemyHp=enemy.hp,round=0;const lines=[],history=[];const allyMax=fleet.indices.reduce((n,i)=>n+navalHull(shipDefs.find(d=>d.id===state.ships[i].id),i),0);
  while(alive.length&&enemyHp>0&&round<60){
   round++;
-  let hit=0;for(const i of alive){const def=shipDefs.find(d=>d.id===state.ships[i].id),target=enemyShips.find(x=>x.hp>0);if(!target)break;if(Math.random()<=combatAccuracy(i)){const dmg=Math.min(target.hp,Math.max(1,Math.round(combatAttack(def,i)*tacticAttack-target.defense)));target.hp-=dmg;hit+=dmg}}
-  enemyHp=enemyShips.reduce((n,x)=>n+x.hp,0);lines.push('Tour '+round+' : flotte inflige '+hit+' dégâts.');
+  let hit=0,shots=0,misses=0,hits=0;for(const i of alive){const def=shipDefs.find(d=>d.id===state.ships[i].id),target=enemyShips.find(x=>x.hp>0);if(!target)break;shots++;if(Math.random()<=combatAccuracy(i)){const dmg=Math.min(target.hp,Math.max(1,Math.round(combatAttack(def,i)*tacticAttack-target.defense)));target.hp-=dmg;hit+=dmg;hits++;}else misses++;}
+  enemyHp=enemyShips.reduce((n,x)=>n+x.hp,0);lines.push('Tour '+round+' : flotte inflige '+hit+' dégâts ('+hits+' tir(s) réussi(s), '+misses+' manqué(s) sur '+shots+').'+(hit===0&&misses>0?' 🎯 Aucun tir n’a touché la cible.':''));
   if(enemyHp<=0){history.push({ally:Math.round(100*fleet.indices.reduce((n,i)=>n+(state.ships[i].hp??0),0)/Math.max(1,allyMax)),enemy:0,hit,destroyed:enemyShips.filter(x=>x.hp<=0).length});break;}
   const target=alive[Math.floor(Math.random()*alive.length)],owned=state.ships[target],def=shipDefs.find(d=>d.id===owned.id);
   const damage=Math.max(1,Math.ceil((enemyShips.filter(x=>x.hp>0).reduce((n,x)=>n+x.attack,0)-combatDefense(def,target)+Math.floor(Math.random()*7)-3)*(1-combatArmor(target))));
