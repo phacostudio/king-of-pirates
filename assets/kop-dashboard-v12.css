@@ -1,0 +1,31 @@
+/* KOP - navigation parchemin V12, phase tableau de bord.
+   Préserve les boutons data-tab et les <details> existants. */
+.nav{--kop-wood:#4b2b19}
+.nav>button,.nav>.nav-group>summary{
+  position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-height:68px!important;margin:0 0 9px!important;padding:14px 23px!important;
+  background: url("parchment-label.svg") center/100% 100% no-repeat!important;
+  color:#38200f!important;font-family:Georgia,"Trebuchet MS",serif!important;font-size:clamp(12px,1.1vw,15px)!important;
+  font-weight:900!important;letter-spacing:.02em!important;text-align:center!important;
+  text-shadow:1px 1px 0 #ffe3ad,2px 2px 1px #a97741!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  filter:drop-shadow(0 4px 3px #1c1009a8);transition:filter .2s ease,transform .2s ease!important
+}
+.nav>button:hover,.nav>button.active,.nav>.nav-group>summary:hover{filter:brightness(1.08) drop-shadow(0 5px 4px #180c08)!important}
+.nav>.nav-group{margin:0 0 9px!important;background:transparent!important;border:0!important}
+.nav>.nav-group>summary{cursor:pointer;list-style:none}
+.nav>.nav-group>summary::-webkit-details-marker{display:none}
+.nav>.nav-group>summary::marker{content:""}
+.nav>.nav-group>summary:after{content:" ▾"!important;display:inline!important;position:static!important;color:#6b3919}
+.nav>.nav-group[open]>summary:after{content:" ▴"!important}
+.nav>.nav-group .nav-group-items{
+  margin:-10px 9px 10px!important;padding:17px 10px 12px!important;
+  background:linear-gradient(90deg,#b47a41,#efd09a 15%,#f0d3a2 50%,#d9a566 86%,#a66c35)!important;
+  border-left:2px solid #9e622e;border-right:2px solid #9e622e;
+  box-shadow:inset 0 0 15px #6f3b1860;animation:kop-unroll .72s cubic-bezier(.2,.75,.25,1) both;
+  transform-origin:top;overflow:hidden
+}
+.nav>.nav-group .nav-group-items button{min-height:46px!important;padding:10px!important;font-size:12px!important}
+@keyframes kop-unroll{from{opacity:0;clip-path:inset(0 0 100% 0);transform:scaleY(.18)}to{opacity:1;clip-path:inset(0);transform:scaleY(1)}}
+@media(max-width:650px){.nav>button,.nav>.nav-group>summary{width:auto!important;min-width:165px!important;min-height:55px!important;margin:0!important}.nav>.nav-group{flex:0 0 auto!important;margin:0!important}.nav>.nav-group .nav-group-items{position:absolute;z-index:20;min-width:200px}}
+@media(prefers-reduced-motion:reduce){.nav>.nav-group .nav-group-items{animation:none!important}}
