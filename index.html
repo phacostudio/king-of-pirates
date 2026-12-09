@@ -125,11 +125,12 @@ function progressionCostFactor(level){const n=Math.max(0,level);const legacy=Mat
 // sans dépasser les réserves disponibles aux niveaux avancés.
 const accumulation=n<=20?1:n<=50?1+5*Math.pow((n-20)/30,1.35):n<=80?6-2*(n-50)/30:Math.max(3,4-(n-80)/20);
 return legacy*previous*accumulation}
-function endgameCostFactor(level){const n=Math.max(0,Math.min(99,level));const start=progressionCostFactor(20);const finish=progressionCostFactor(99);const t=Math.pow(Math.max(0,n-20)/79,1.8);return n<=20?progressionCostFactor(n):progressionCostFactor(n)*(1-t)+finish*t}
-function cost(id,level=state.levels[id]){const factor=endgameCostFactor(level);const scale=10000000/endgameCostFactor(99);return {wood:Math.ceil(35*factor*scale/35),stone:Math.ceil(25*factor*scale/35),gold:Math.ceil(20*factor*scale/35)}}
+function endgameCostFactor(level){const n=Math.max(0,Math.min(99,level));const start=progressionCostFactor(20);const finish=progressionCostFactor(99);const t=Math.pow(Math.max(0,n-20)/79,2);return n<=20?progressionCostFactor(n):progressionCostFactor(n)*(1-t)+finish*t}
+function balancedPrimaryCost(level,base){const n=Math.max(0,Math.min(99,level));const legacy=base*progressionCostFactor(n);if(n<=20)return Math.ceil(legacy);const t=Math.pow((n-20)/79,2);return Math.ceil(legacy*(1-t)+10000000*t)}
+function cost(id,level=state.levels[id]){const wood=balancedPrimaryCost(level,35);return {wood,stone:Math.ceil(wood*25/35),gold:Math.ceil(wood*20/35)}}
 function canBuy(id){const c=cost(id);return Object.keys(c).every(k=>state.res[k]>=c[k])}
 function notify(msg){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=msg;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.remove(),3200)}
-function academyCost(level=state.academyLevel+1){const factor=endgameCostFactor(level-1);const primary=Math.ceil(10000000*factor/endgameCostFactor(99));return {wood:primary,stone:Math.ceil(primary*70/90),gold:Math.ceil(primary*60/90)}}
+function academyCost(level=state.academyLevel+1){const primary=balancedPrimaryCost(level-1,90);return {wood:primary,stone:Math.ceil(primary*70/90),gold:Math.ceil(primary*60/90)}}
 function academyDuration(level){return Math.ceil(durationFor('academy',level-1)*1.5)*1000}
 function academyPendingLevel(){return state.academyLevel+(state.academyJob?1:0)+state.academyQueue.length}
 function maxAffordableAcademy(){const start=academyPendingLevel(),budget={wood:state.res.wood,stone:state.res.stone,gold:state.res.gold};let count=0;for(let level=start+1;level<=100;level++){const cc=academyCost(level);if(Object.entries(cc).some(([k,v])=>budget[k]<v))break;for(const k in cc)budget[k]-=cc[k];count++}return count}
@@ -163,7 +164,7 @@ const researchDefs=[
 function researchLevel(id){return Math.max(0,Math.min(100,Math.floor(Number(state.researchLevels?.[id])||0)))}
 function researchPending(id){return researchLevel(id)+state.researchJobs.filter(j=>j.id===id).length}
 function researchLevelLimit(d){const resource=d.id.startsWith("island")?d.id.slice(6).toLowerCase():null;return resource&&resource!=="storage"&&defs.some(x=>x.id===resource)?Math.min(state.academyLevel,state.levels[resource]):state.academyLevel}
-function researchCost(d,level){const primary=Math.ceil(10000000*endgameCostFactor(level-1)/endgameCostFactor(99));const entries=Object.entries(d.cost);return Object.fromEntries(entries.map(([id,v],i)=>[id,Math.ceil(primary*(i===0?1:2/3)*({wood:1,food:1,stone:.8,gold:.7,iron:.65,aether:.2}[id]||1))]))}
+function researchCost(d,level){const primary=balancedPrimaryCost(level-1,30);const entries=Object.entries(d.cost);return Object.fromEntries(entries.map(([id,v],i)=>[id,Math.ceil(primary*(i===0?1:2/3)*({wood:1,food:1,stone:.8,gold:.7,iron:.65,aether:.2}[id]||1))]))}
 function researchDuration(level){return Math.ceil(durationFor('research',level-1)*1.25)*1000}
 function researchTotals(d,q){const total={};let duration=0;for(let n=1;n<=q;n++){const lvl=researchPending(d.id)+n;for(const [id,v] of Object.entries(researchCost(d,lvl)))total[id]=(total[id]||0)+v;duration+=researchDuration(lvl)}return {total,duration}}
 function researchMax(d){const budget={...state.res};let n=0;for(let lvl=researchPending(d.id)+1;lvl<=researchLevelLimit(d);lvl++){const cost=researchCost(d,lvl);if(Object.entries(cost).some(([id,v])=>budget[id]<v))break;for(const [id,v] of Object.entries(cost))budget[id]-=v;n++}return n}
