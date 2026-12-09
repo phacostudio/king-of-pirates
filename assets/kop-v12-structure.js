@@ -21,23 +21,17 @@
    const paper=document.createElement('div');paper.className='kop-paper';
    nav.insertBefore(shell,el);
    if(group){
-    // On garde <details> et <summary> natifs pour la navigation et les sauvegardes.
-    el.classList.add('kop-scroll');
-    el.classList.remove('nav-group'); // rétablie plus bas dans le contenu via sélecteur dédié
     const summary=el.querySelector(':scope > summary');
     const subs=el.querySelector(':scope > .nav-group-items');
     if(!summary||!subs){shell.remove();continue}
-    el.classList.add('nav-group');
-    shell.replaceWith(el);
     summary.classList.add('kop-title');
     subs.classList.add('kop-submenus');
-    paper.append(summary,subs);
-    el.append(top,paper,bottom);
+    // Le summary reste enfant direct de details : clic et clavier natifs préservés.
+    paper.appendChild(el);
+    shell.append(top,paper,bottom);
     const sync=()=>{
-     const open=el.open;
-     el.classList.toggle('kop-open',open);
-     const needed=104+subs.scrollHeight+14;
-     el.style.setProperty('--kop-open-height',Math.max(205,needed)+'px');
+     shell.classList.toggle('kop-open',el.open);
+     shell.style.setProperty('--kop-open-height',Math.max(205,104+subs.scrollHeight+14)+'px');
     };
     el.addEventListener('toggle',sync);
     sync();
