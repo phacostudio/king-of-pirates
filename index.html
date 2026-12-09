@@ -287,8 +287,8 @@ let lastBattleText='';
 function navalBonus(id,index){const main=index===state.flagshipIndex;const get=k=>Math.max(0,Math.min(100,Number(state.researchLevels?.[k])||0));return {hull:main?1+.02*get('mainHull'):1+.02*get('allyCoque'),armor:main?0:Math.min(.75,.01*get('allyHull')),attack:1+.02*get(main?'mainGuns':'allyGuns'),speed:(1+.01*get('allNavigation')+.015*get('allAether'))*(main?1+.015*get('mainHandling'):1+.015*get('allySpeed')),cargo:(1+.015*get('allCargo'))*(main?1+.015*get('mainGear'):1+.02*get('allyCargo')),accuracy:Math.min(.98,.8+.015*get('allAccuracy')+(main?0:.015*get('allyAccuracy')))}}
 function captainPart(id,index){return index===state.flagshipIndex?Math.max(0,Number(state.flagshipParts?.[id])||0):0}
 function navalHull(ship,index){return Math.ceil(ship.hull*navalBonus(null,index).hull*(1+.025*captainPart('hull',index)))}
-function combatAttack(ship,index){return Math.ceil((({captain:28,skiff:10,sloop:19,brig:29,galleon:45})[ship.id]||10)*navalBonus('attack',index).attack*(1+.035*captainPart('cannons',index)))}
-function combatDefense(ship,index){return (({captain:8,skiff:2,sloop:5,brig:9,galleon:15})[ship.id]||2)+Math.floor(captainPart('hull',index)*.35)+Math.floor(captainPart('mast',index)*.15)}
+function combatAttack(ship,index){return Math.ceil((({captain:28,martin:3,cp0:5,skiff:10,sloop:19,brig:29,galleon:45})[ship.id]||10)*navalBonus('attack',index).attack*(1+.035*captainPart('cannons',index)))}
+function combatDefense(ship,index){return (({captain:8,martin:1,cp0:1,skiff:2,sloop:5,brig:9,galleon:15})[ship.id]||2)+Math.floor(captainPart('hull',index)*.35)+Math.floor(captainPart('mast',index)*.15)}
 function combatAccuracy(index){return Math.min(.99,navalBonus('accuracy',index).accuracy+.0015*captainPart('rudder',index)+.001*captainPart('mast',index))}
 function combatArmor(index){return Math.min(.8,navalBonus(null,index).armor+.002*captainPart('hull',index))}
 function combatSpeed(ship,index){return +(ship.speed*navalBonus(null,index).speed*(1+.012*captainPart('sails',index)+.006*captainPart('rudder',index))).toFixed(1)}
@@ -470,7 +470,7 @@ function finishExpeditions(){
  state.expeditions=remaining;
  if(changed){state.log=state.log.slice(0,20);save();notify('🗺️ Une expédition est revenue au port !')}
 }
-function travelSeconds(island,ship,index){return Math.ceil(island.distance*12*(8/ship.speed)/navalBonus('speed',index).speed)}
+function travelSeconds(island,ship,index){return Math.ceil(island.distance*60*(8/ship.speed)/navalBonus('speed',index).speed)}
 const expeditionDraft={group:'',extras:{},flagship:false};
 function composedExpedition(){
  const group=(state.fleetGroups||[]).find(g=>g.id===expeditionDraft.group);
@@ -502,7 +502,7 @@ function updateExpeditionSummary(island){
  const fleet=composedExpedition(),el=document.getElementById('expComposerSummary'),btn=document.getElementById('launchCustomExpedition');
  if(!el||!btn)return;
  const seconds=fleet.indices.length&&island?.reward?Math.max(...fleet.indices.map(i=>travelSeconds(island,shipDefs.find(d=>d.id===state.ships[i].id),i))):0;
- el.textContent=fleet.error||('Flotte : '+fleet.indices.length+' navire(s)'+(seconds?' · Durée : '+seconds+' s':''));
+ el.textContent=fleet.error||('Flotte : '+fleet.indices.length+' navire(s)'+(seconds?' · Durée : '+queueTime(seconds):''));
  btn.disabled=!!fleet.error||!fleet.indices.length||!island?.reward;
 }
 function renderMapExpeditions(){
