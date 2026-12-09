@@ -63,6 +63,14 @@ button:hover,input:hover,select:hover,.sea-pin:hover{translate:none}
  margin:0 0 6px!important;animation:kopUnroll .23s ease-out
 }
 @media(max-width:800px){#control details>summary,#buildings details>summary,#academy details>summary{padding:12px 22px!important}}
+
+/* KOP — Déroulement vertical des parchemins (2026-12-09).
+   Animation purement visuelle : aucun changement des événements, états ou sauvegardes. */
+@keyframes kopScrollReveal{0%{clip-path:inset(0 0 100% 0);opacity:.72}55%{opacity:1}100%{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes kopScrollContent{0%{clip-path:inset(0 0 100% 0);opacity:.35}100%{clip-path:inset(0 0 0 0);opacity:1}}
+.nav details.nav-group[open]>.nav-group-items{transform-origin:top center;animation:kopScrollReveal .48s cubic-bezier(.2,.7,.2,1) both!important;will-change:clip-path}
+#control details[open],#buildings details[open],#academy details[open],.section details.control-fold[open],.section details.research-category[open],.section details.building[open]{animation:kopScrollContent .48s cubic-bezier(.2,.7,.2,1) both;transform-origin:top center}
+@media(prefers-reduced-motion:reduce){.nav details.nav-group[open]>.nav-group-items,#control details[open],#buildings details[open],#academy details[open],.section details.control-fold[open],.section details.research-category[open],.section details.building[open]{animation:none!important;will-change:auto!important}}
 </style><style id="market-scroll-stability">html,body,#market,#market .section,#marketFrame{overflow-anchor:none!important}
 /* KOP — Parchemins déroulants : habillage uniquement, aucune logique modifiée */
 :root{--scroll-paper:#f5dfab;--scroll-ink:#352515;--scroll-edge:#8b582d}
