@@ -126,7 +126,15 @@ function progressionCostFactor(level){const n=Math.max(0,level);const legacy=Mat
 const accumulation=n<=20?1:n<=50?1+5*Math.pow((n-20)/30,1.35):n<=80?6-2*(n-50)/30:Math.max(3,4-(n-80)/20);
 return legacy*previous*accumulation}
 function endgameCostFactor(level){const n=Math.max(0,Math.min(99,level));const start=progressionCostFactor(20);const finish=progressionCostFactor(99);const t=Math.pow(Math.max(0,n-20)/79,2);return n<=20?progressionCostFactor(n):progressionCostFactor(n)*(1-t)+finish*t}
-function balancedPrimaryCost(level,base){const n=Math.max(0,Math.min(99,level));const legacy=base*progressionCostFactor(n);if(n<=20)return Math.ceil(legacy);const t=Math.pow((n-20)/79,2);return Math.ceil(legacy*(1-t)+10000000*t)}
+// Même courbe de difficulté pour tous les bâtiments et toutes les recherches.
+// level est le niveau actuel : le prix calculé sert à atteindre level + 1.
+function balancedPrimaryCost(level,base){
+ const n=Math.max(0,Math.min(99,level));
+ if(n<=20)return Math.ceil(base*progressionCostFactor(n));
+ const start=base*progressionCostFactor(20);
+ if(n<89){const t=(n-20)/69;return Math.ceil(start+(9000000-start)*Math.pow(t,2.7))}
+ return 9000000+(n-89)*100000;
+}
 function cost(id,level=state.levels[id]){const wood=balancedPrimaryCost(level,35);return {wood,stone:Math.ceil(wood*25/35),gold:Math.ceil(wood*20/35)}}
 function canBuy(id){const c=cost(id);return Object.keys(c).every(k=>state.res[k]>=c[k])}
 function notify(msg){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=msg;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.remove(),3200)}
