@@ -858,6 +858,7 @@ function renderControlPanel(){
  // Ouvrir automatiquement les rubriques qui ont une activité réelle.
  // Ne pas réinitialiser un volet à chaque rafraîchissement : l'utilisateur peut le replier.
  const activeSections={
+  controlBuildings:jobs.length>0,
   controlFleet:false,
   controlShips:ships.length>0||(state.flagshipPartQueue||[]).length>0,
   controlExpeditions:exp.length>0,
@@ -1105,6 +1106,8 @@ setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();if(hove
   const buildings=details.querySelector('#controlBuildings');
   const research=details.querySelector('#controlResearch');
   if(!buildings&&!research)return;
+  // Le volet des améliorations reste un accordéon local : ne pas rediriger vers Bâtiments.
+  if(buildings)return;
   e.preventDefault();
   const destination=buildings?'buildings':'academy';
   document.querySelectorAll('.view').forEach(view=>view.classList.toggle('hide',view.id!==destination));
