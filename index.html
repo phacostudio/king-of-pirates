@@ -129,8 +129,8 @@ function rate(id){return rateAtLevel(id,state.levels[id])}
 // Entrepôt : niveau indépendant, conservé dans la sauvegarde existante.
 function warehouseLevel(){return Math.max(0,Math.min(100,Math.floor(Number(state.warehouseLevel)||0)))}
 function warehouseCost(){
- const n=warehouseLevel(),minutes=tierMinutes(n)*1.5;
- return {wood:Math.ceil(tierProduction('wood',n)*minutes),stone:Math.ceil(tierProduction('stone',n)*minutes),gold:Math.ceil(tierProduction('gold',n)*minutes)};
+ const n=warehouseLevel(),minutes=tierMinutes(n)*10;
+ return {wood:Math.ceil(Math.max(500,tierProduction('wood',n)*minutes)),stone:Math.ceil(Math.max(400,tierProduction('stone',n)*minutes)),gold:Math.ceil(Math.max(250,tierProduction('gold',n)*minutes))};
 }
 function renderWarehouse(){const title=document.getElementById('warehouseTitle');if(!title)return;const n=warehouseLevel(),cost=warehouseCost(),max=n>=100,ok=Object.entries(cost).every(([id,v])=>state.res[id]>=v);title.textContent='📦 Entrepôt · Niveau '+n;document.getElementById('warehouseStatus').textContent=n===0?'Statut : non construit.':'Statut : construit.';document.getElementById('warehouseCost').textContent=max?'Niveau maximum atteint.':'Coût '+(n===0?'de construction':'de l’amélioration')+' : '+cost.wood.toLocaleString('fr-FR')+' bois · '+cost.stone.toLocaleString('fr-FR')+' minerai · '+cost.gold.toLocaleString('fr-FR')+' or';const btn=document.getElementById('warehouseUpgrade');btn.disabled=max||!ok;btn.textContent=max?'Niveau maximum':n===0?'Construire l’entrepôt':'Améliorer au niveau '+(n+1);document.getElementById('warehouseMessage').textContent=!max&&!ok?'Ressources insuffisantes.':'';}
 document.getElementById('warehouseUpgrade').addEventListener('click',()=>{advance();const n=warehouseLevel();if(n>=100)return;const cost=warehouseCost();if(Object.entries(cost).some(([id,v])=>state.res[id]<v)){renderWarehouse();return;}for(const [id,v] of Object.entries(cost))state.res[id]-=v;state.warehouseLevel=n+1;state.log.unshift('Entrepôt niveau '+(n+1));state.log=state.log.slice(0,20);save();render();});
