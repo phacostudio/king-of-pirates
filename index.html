@@ -943,6 +943,11 @@ setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();if(hove
     const fold=panel?.closest('details.universal-fold');
     if(fold){fold.open=true;fold.scrollIntoView({block:'start'});}
    }
+   if(shortcut.dataset.controlShortcut==='academy'){
+    const panel=document.getElementById('academyStatus');
+    const fold=panel?.closest('details.universal-fold');
+    if(fold){fold.open=true;fold.scrollIntoView({block:'start'});}
+   }
    return;
   }
   const summary=e.target.closest('summary');
