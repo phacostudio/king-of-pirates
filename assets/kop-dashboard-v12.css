@@ -4,7 +4,7 @@
 .nav>button,.nav>.nav-group>summary{
   position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
   width:100%!important;min-height:68px!important;margin:0 0 9px!important;padding:14px 23px!important;
-  background: url("parchment-label.svg") center/100% 100% no-repeat!important;
+  background: url("kop-v12/papier.png") center/100% 100% no-repeat!important;
   color:#38200f!important;font-family:Georgia,"Trebuchet MS",serif!important;font-size:clamp(12px,1.1vw,15px)!important;
   font-weight:900!important;letter-spacing:.02em!important;text-align:center!important;
   text-shadow:1px 1px 0 #ffe3ad,2px 2px 1px #a97741!important;
@@ -29,3 +29,12 @@
 @keyframes kop-unroll{from{opacity:0;clip-path:inset(0 0 100% 0);transform:scaleY(.18)}to{opacity:1;clip-path:inset(0);transform:scaleY(1)}}
 @media(max-width:650px){.nav>button,.nav>.nav-group>summary{width:auto!important;min-width:165px!important;min-height:55px!important;margin:0!important}.nav>.nav-group{flex:0 0 auto!important;margin:0!important}.nav>.nav-group .nav-group-items{position:absolute;z-index:20;min-width:200px}}
 @media(prefers-reduced-motion:reduce){.nav>.nav-group .nav-group-items{animation:none!important}}
+
+/* V12 : rouleaux illustrés, superposés au papier. */
+.nav>button,.nav>.nav-group>summary{isolation:isolate!important;overflow:visible!important}
+.nav>button::before,.nav>.nav-group>summary::before{content:"";position:absolute;z-index:-1;left:-3%;right:-3%;top:-9px;height:22px;background:url("kop-v12/rouleau_haut.png") center/100% 100% no-repeat;pointer-events:none}
+.nav>button::after{content:"";position:absolute;z-index:-1;left:-3%;right:-3%;bottom:-9px;height:22px;background:url("kop-v12/rouleau_bas.png") center/100% 100% no-repeat;pointer-events:none}
+.nav>.nav-group>summary:after{content:"▾"!important;position:absolute!important;right:12px;top:50%;transform:translateY(-50%);font-size:13px;color:#6b3919}
+.nav>.nav-group[open]>summary:after{content:"▴"!important}
+.nav>.nav-group .nav-group-items{position:relative;background: url("kop-v12/papier.png") center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;animation:kop-unroll .78s cubic-bezier(.2,.75,.25,1) both}
+.nav>.nav-group .nav-group-items::after{content:"";position:absolute;left:-3%;right:-3%;bottom:-9px;height:22px;background:url("kop-v12/rouleau_bas.png") center/100% 100% no-repeat;pointer-events:none}
