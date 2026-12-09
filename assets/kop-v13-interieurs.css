@@ -52,3 +52,39 @@
  #buildings details.building[open]>.building-fold-content,
  #buildings details.building[open]>.control-fold-body{animation:none}
 }
+
+/* V13.1 : supprimer les cartouches hérités des titres des fiches. */
+#buildings #buildingGrid>details.building>summary,
+#buildings #buildingGrid>article.building>h3,
+#buildings #buildingGrid>div.building>h3,
+#buildings #buildingGrid .building-fold>summary,
+#buildings #academyBuildingFold>summary{
+ box-sizing:border-box!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ margin:0 auto!important;padding:8px 12px!important;
+ background:transparent!important;background-image:none!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ color:#4a2c18!important;-webkit-text-fill-color:#4a2c18!important;
+ text-align:center!important;text-align-last:center!important;
+ font-size:clamp(14px,1.6vw,21px)!important;line-height:1.25!important;
+ white-space:normal!important;overflow-wrap:normal!important;
+ text-shadow:1px 1px 0 #f7d99d!important;
+}
+#buildings #buildingGrid>details.building>summary::before,
+#buildings #buildingGrid>details.building>summary::after,
+#buildings #academyBuildingFold>summary::before,
+#buildings #academyBuildingFold>summary::after{
+ background:none!important;box-shadow:none!important;
+}
+#buildings #buildingGrid>details.building>summary::after,
+#buildings #academyBuildingFold>summary::after{
+ content:"＋"!important;position:static!important;flex:none!important;
+ margin-left:8px!important;color:#4a2c18!important;
+}
+#buildings #buildingGrid>details.building[open]>summary::after,
+#buildings #academyBuildingFold[open]>summary::after{content:"−"!important}
+#buildings #buildingGrid>details.building>summary *,
+#buildings #academyBuildingFold>summary *{background:transparent!important;box-shadow:none!important}
+#buildings #buildingGrid>details.building,
+#buildings #academyBuildingFold{min-width:0!important}
