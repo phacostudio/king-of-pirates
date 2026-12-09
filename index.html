@@ -871,7 +871,8 @@ function renderControlPanel(){
   const fold=document.getElementById(id)?.closest('details.control-fold');
   if(!fold)continue;
   const previous=fold.dataset.activityState;
-  if(previous===undefined||previous!==String(active))fold.open=active;
+  if(id==='controlBuildings'){fold.open=active;} // Priorité aux chantiers réellement actifs.
+  else if(previous===undefined||previous!==String(active))fold.open=active;
   fold.dataset.activityState=String(active);
  }
 }
@@ -1169,6 +1170,7 @@ document.addEventListener('click',event=>{
  };
  document.querySelectorAll('.view details.control-fold:not([data-building-id])').forEach(el=>{
   const k=panelKey(el);
+  if(el.querySelector('#controlBuildings'))return; // L'activité prime sur l'ancien état mémorisé.
   if(k&&typeof state[k]==='boolean')el.open=state[k];
  });
  document.addEventListener('toggle',e=>{
