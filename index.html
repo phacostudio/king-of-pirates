@@ -105,7 +105,14 @@ const islands=[
 ];
 let selectedIsland='coral';
 let state=load();
-function rate(id){return (0.12+state.levels[id]*0.22)*(state.economy[id]/100)*(1+.02*researchLevel("island"+id[0].toUpperCase()+id.slice(1)))}
+// Production en unités par minute : ressources courantes abondantes, cristaux rares.
+const productionRates={wood:[6,2.5],stone:[5,2],gold:[3,1.2],food:[7,3],iron:[4,1.7],aether:[0.3,0.12]};
+function rateAtLevel(id,level){
+ const [base,gain]=productionRates[id]||[0,0];
+ const research=1+.02*researchLevel("island"+id[0].toUpperCase()+id.slice(1));
+ return (base+Math.max(0,level)*gain)/60*(state.economy[id]/100)*research;
+}
+function rate(id){return rateAtLevel(id,state.levels[id])}
 function capacity(id){return (1000+state.levels[id]*600)*(1+.02*researchLevel("islandStorage"))}
 function advance(){const now=Date.now(),seconds=Math.min(Math.max(0,(now-state.last)/1000),86400);for(const d of defs)state.res[d.id]=Math.min(capacity(d.id),state.res[d.id]+seconds*rate(d.id));state.last=now}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));document.getElementById('saveStatus').textContent='✓ Sauvegarde locale active'}catch{document.getElementById('saveStatus').textContent='⚠ Sauvegarde indisponible sur ce navigateur'}}
@@ -709,7 +716,7 @@ function renderDialog(){
  document.getElementById('dialogDescription').textContent=d.desc;
  document.getElementById('dialogLevel').textContent=String(lvl);
  document.getElementById('dialogRate').textContent=(rate(d.id)*60).toFixed(1)+'/min';
- document.getElementById('dialogNext').textContent=((rate(d.id)+.22*state.economy[d.id]/100)*60).toFixed(1)+'/min';
+ document.getElementById('dialogNext').textContent=(rateAtLevel(d.id,state.levels[d.id]+1)*60).toFixed(1)+'/min';
  document.getElementById('dialogDuration').textContent=nextBuildingDuration(d.id)+' s';
  document.getElementById('dialogCost').innerHTML=Object.entries(c).map(([k,v])=>'<span class="cost-chip '+(state.res[k]<v?'missing':'')+'">'+({wood:'🪵',stone:'🪨',gold:'🪙'}[k])+' '+v+'</span>').join('');
  const progress=document.getElementById('dialogProgress'),btn=document.getElementById('dialogUpgrade'),msg=document.getElementById('dialogMessage');
