@@ -660,7 +660,7 @@ document.getElementById('navalCatalog').addEventListener('click',e=>{
 /* Gestion des chantiers V0.6 : la sauvegarde V0.5 est conservée. */
 let selectedBuilding=null;
 let lastFocused=null;
-function durationFor(id,level=state.levels[id]){const n=Math.max(0,level);if(id!=='academy'&&id!=='research'&&n>=90)return (n-89)*86400;return Math.ceil(12+n*8+Math.pow(Math.max(0,n-20),2)*0.9+Math.pow(Math.max(0,n-80),2)*12)}
+function durationFor(id,level=state.levels[id]){const n=Math.max(0,level);const base=12+n*8+Math.pow(Math.max(0,n-20),2)*0.9+Math.pow(Math.max(0,n-80),2)*12;if(id==='academy'||id==='research')return Math.ceil(base);if(n>=90)return (n-89)*86400;const approach=n>70?86400*Math.pow((n-70)/20,3):0;return Math.ceil(Math.max(base,approach))}
 function pendingLevel(id){return state.levels[id]+(activeJob()?.id===id?1:0)+state.buildingQueue.filter(j=>j.id===id).length}
 function nextBuildingCost(id){return cost(id,pendingLevel(id))}
 function nextBuildingDuration(id){return durationFor(id,pendingLevel(id))}
