@@ -221,7 +221,7 @@ function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function tab(id){if(!document.getElementById(id)?.classList.contains('view'))return;document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hide',el.id!==id));document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===id));if(id==='market')window.scrollTo({top:0,behavior:'instant'});try{localStorage.setItem('kop-last-tab',id)}catch{}}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
 document.getElementById('goBuildings').addEventListener('click',()=>tab('buildings'));document.querySelector('#controlBuildings').closest('details')?.querySelector('summary')?.addEventListener('click',e=>{e.preventDefault();tab('buildings')});
-document.querySelector('#controlResearch').closest('details')?.querySelector('summary')?.addEventListener('click',e=>{e.preventDefault();tab('academy')});
+document.querySelector('#controlResearch').closest('details')?.querySelector('summary')?.addEventListener('click',e=>{e.preventDefault();tab('academy');const research=document.getElementById('academyResearch');const fold=research?.closest('details.universal-fold');if(fold){fold.open=true;fold.scrollIntoView({block:'start',behavior:'instant'})}});
 document.querySelectorAll('[data-site]').forEach(b=>b.addEventListener('click',()=>{const id=({Scierie:'wood',Ferme:'food',Forge:'iron',Forteresse:'stone',Port:'gold'})[b.dataset.site];openBuilding(id)}));
 function orderBuildingLevels(id,quantity){
  advance();finishJob();const level=pendingLevel(id),count=Number(quantity);
