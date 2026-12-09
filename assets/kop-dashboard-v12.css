@@ -140,3 +140,18 @@ html body .nav > button:hover::after,
 html body .nav > button.active::after {
   background:url("kop-v12/rouleau_bas.png") center / 100% 100% no-repeat!important;
 }
+
+/* V12 raccord continu entre en-tete et papier deroule. */
+html body .nav>.nav-group[open]>summary{margin-bottom:0!important;border-bottom:0!important}
+html body .nav>.nav-group[open]>.nav-group-items{
+  margin:-2px 0 16px!important;
+  padding:12px 12px 24px!important;
+  width:100%!important;box-sizing:border-box!important;
+  background-image:url("kop-v12/papier.png")!important;
+  background-position:center top!important;background-size:100% 100%!important;
+  border:0!important;border-radius:0!important;
+  filter:none!important;box-shadow:none!important;
+  animation:kop-unroll .55s ease-out both!important;
+}
+html body .nav>.nav-group[open]>summary::before{z-index:1!important}
+html body .nav>.nav-group[open]>.nav-group-items::after{bottom:-5px!important}
