@@ -110,7 +110,11 @@ const productionRates={wood:[6,2.5],stone:[5,2],gold:[3,1.2],food:[7,3],iron:[4,
 function rateAtLevel(id,level){
  const [base,gain]=productionRates[id]||[0,0];
  const research=1+.02*researchLevel("island"+id[0].toUpperCase()+id.slice(1));
- return (base+Math.max(0,level)*gain)/60*(state.economy[id]/100)*research;
+ const n=Math.max(0,level);
+ // Bonus de rendement prestigieux, progressif à partir du niveau 90.
+ // Niveau 90 : x1 ; niveau 95 : x1.5 ; niveau 100 : x2.
+ const prestige=1+Math.max(0,n-90)*0.10;
+ return (base+n*gain)*prestige/60*(state.economy[id]/100)*research;
 }
 function rate(id){return rateAtLevel(id,state.levels[id])}
 function capacity(id){return (1000+state.levels[id]*600)*(1+.02*researchLevel("islandStorage"))}
