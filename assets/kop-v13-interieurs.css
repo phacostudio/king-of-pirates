@@ -1,0 +1,54 @@
+/* KOP V13 — habillage des fiches et volets intérieurs, étape 1 : Bâtiments.
+   Aucun nœud métier ni écouteur JavaScript n'est remplacé. */
+#buildings{--kop-ink:#4a2c18}
+#buildings .building,
+#buildings details.building{
+ position:relative!important;isolation:isolate!important;box-sizing:border-box!important;
+ background:#dfb97a url("kop-v12/papier.png") center/100% 100% no-repeat!important;
+ border:0!important;border-radius:0!important;
+ color:var(--kop-ink)!important;box-shadow:0 5px 8px #100c0880!important;
+ padding:35px 25px 38px!important;margin-top:12px!important;overflow:visible!important;
+}
+#buildings .building::before,
+#buildings details.building::before{
+ content:"";position:absolute;z-index:4;top:-7px;left:0;width:100%;height:43px;
+ background:url("kop-v12/rouleau_haut.png") center/100% 100% no-repeat;
+ pointer-events:none;
+}
+#buildings .building::after,
+#buildings details.building::after{
+ content:"";position:absolute;z-index:4;bottom:-7px;left:0;width:100%;height:43px;
+ background:url("kop-v12/rouleau_bas.png") center/100% 100% no-repeat;
+ pointer-events:none;
+}
+#buildings .building :is(h3,p,span,strong,small,label),
+#buildings details.building :is(summary,h3,p,span,strong,small,label){
+ color:var(--kop-ink)!important;-webkit-text-fill-color:var(--kop-ink)!important;
+ text-shadow:0 1px 0 #f7d99d!important;
+}
+#buildings details.building>summary{
+ color:var(--kop-ink)!important;-webkit-text-fill-color:var(--kop-ink)!important;
+ text-align:center!important;justify-content:center!important;min-height:30px;
+ font-weight:900!important;list-style:none!important;
+}
+#buildings details.building>summary::after{color:var(--kop-ink)!important;-webkit-text-fill-color:var(--kop-ink)!important}
+#buildings details.building>.building-fold-content,
+#buildings details.building>.control-fold-body{
+ transform-origin:top center;
+}
+#buildings details.building[open]>.building-fold-content,
+#buildings details.building[open]>.control-fold-body{
+ animation:kop-v13-reveal .55s cubic-bezier(.22,.75,.24,1) both;
+}
+@keyframes kop-v13-reveal{from{opacity:.15;transform:translateY(-12px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
+#buildings .building button.action{position:relative;z-index:2}
+#buildings .building .small{color:#593820!important}
+@media(max-width:650px){
+ #buildings .building,#buildings details.building{padding:29px 14px 33px!important}
+ #buildings .building::before,#buildings details.building::before,
+ #buildings .building::after,#buildings details.building::after{height:30px}
+}
+@media(prefers-reduced-motion:reduce){
+ #buildings details.building[open]>.building-fold-content,
+ #buildings details.building[open]>.control-fold-body{animation:none}
+}
