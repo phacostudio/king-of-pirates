@@ -121,8 +121,8 @@ function rateAtLevel(id,level){
  const research=1+.02*researchLevel("island"+id[0].toUpperCase()+id.slice(1));
  const n=Math.max(0,level);
  // Bonus de rendement prestigieux, progressif à partir du niveau 90.
- // Niveau 90 : x1 ; niveau 95 : x1.5 ; niveau 100 : x2.
- const prestige=1+Math.max(0,n-90)*0.15;
+ // Niveau 90 : x1 ; niveau 95 : x2 ; niveau 100 : x3.
+ const prestige=1+Math.max(0,n-90)*0.20;
  return (base+n*gain)*prestige/60*(state.economy[id]/100)*research;
 }
 function rate(id){return rateAtLevel(id,state.levels[id])}
@@ -157,7 +157,7 @@ function tierMinutes(level){
 function tierProduction(id,level){
  const [base,gain]=productionRates[id]||[1,0];
  const n=Math.max(0,Math.min(100,level));
- return (base+n*gain)*(1+Math.max(0,n-90)*.15);
+ return (base+n*gain)*(1+Math.max(0,n-90)*.20);
 }
 function tierBuildSeconds(level){
  const n=Math.max(0,Math.min(99,Math.floor(level)));
