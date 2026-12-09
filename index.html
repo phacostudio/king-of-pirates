@@ -678,6 +678,7 @@ function flagshipPartCost(part,level){
 function flagshipPartPending(id){const jobs=state.flagshipPartQueue||[];const last=[...jobs].reverse().find(j=>j.id===id);return last?last.to:state.flagshipParts[id]}
 function flagshipPartSeconds(level){const n=Math.max(0,Math.min(99,level));return Math.ceil(n<=20?45+n*20:n<=90?445+Math.pow((n-20)/70,2)*86400:(n-89)*86400)}
 function flagshipPartDuration(from,to){let total=0;for(let n=from;n<to;n++)total+=flagshipPartSeconds(n);return total}
+function flagshipPartPreview(part,n){const start=flagshipPartPending(part.id);return flagshipPartDuration(start,start+n)}
 function finishFlagshipParts(){
  const now=Date.now(),remaining=[];
  for(const job of state.flagshipPartQueue||[]){
@@ -706,7 +707,7 @@ function renderFlagshipWorkshop(){
   const level=flagshipPartPending(part.id),raw=quantities[part.id]??'1',n=Number(raw),valid=/^[0-9]+$/.test(raw)&&Number.isSafeInteger(n)&&n>0&&level+n<=100;
   const total=valid?flagshipPartTotals(part,n):{},ok=valid&&Object.entries(total).every(([id,amount])=>state.res[id]>=amount);
   const cost=valid?Object.entries(total).map(([id,amount])=>defs.find(d=>d.id===id).icon+' '+amount).join(' · '):'Quantité invalide ou niveau maximum';
-  return '<article class="building" style="padding:9px 11px;margin:0;min-width:0;font-size:0.9em"><h3 style="margin:0 0 5px;font-size:1em">'+part.icon+' '+part.label+' · '+level+'/100</h3><p>'+part.bonus+'</p><label>Niveaux <input type="number" min="1" max="'+(100-level)+'" step="1" style="width:90px" data-part-quantity="'+part.id+'" value="'+escapeHTML(raw)+'"></label> <button type="button" data-part-max="'+part.id+'" '+(flagshipPartBudget(part)?'':'disabled')+'>MAX</button><p class="small" data-part-cost="'+part.id+'">Coût : '+cost+'</p><button type="button" data-part-upgrade="'+part.id+'" '+(!ok?'disabled':'')+'>⚒️ Améliorer '+part.label+'</button></article>';
+  return '<article class="building" style="padding:9px 11px;margin:0;min-width:0;font-size:0.9em"><h3 style="margin:0 0 5px;font-size:1em">'+part.icon+' '+part.label+' · '+level+'/100</h3><p>'+part.bonus+'</p><label>Niveaux <input type="number" min="1" max="'+(100-level)+'" step="1" style="width:90px" data-part-quantity="'+part.id+'" value="'+escapeHTML(raw)+'"></label> <button type="button" data-part-max="'+part.id+'" '+(flagshipPartBudget(part)?'':'disabled')+'>MAX</button><p class="small" data-part-cost="'+part.id+'">Coût : '+cost+(valid?' · ⏳ '+queueTime(flagshipPartPreview(part,n)):'')+'</p><button type="button" data-part-upgrade="'+part.id+'" '+(!ok?'disabled':'')+'>⚒️ Améliorer '+part.label+'</button></article>';
  }).join('')+'</div>';
  el._partQuantities=quantities;
 }
@@ -731,7 +732,7 @@ document.getElementById('flagshipWorkshop').addEventListener('input',e=>{
  el._partQuantities={...(el._partQuantities||{}),[id]:raw};
  const valid=/^[0-9]+$/.test(raw)&&Number.isSafeInteger(n)&&n>0&&level+n<=100,total=valid?flagshipPartTotals(part,n):{};
  el.querySelector('[data-part-upgrade="'+id+'"]').disabled=!valid||Object.entries(total).some(([key,amount])=>state.res[key]<amount);
- el.querySelector('[data-part-cost="'+id+'"]').textContent=valid?'Coût : '+Object.entries(total).map(([key,amount])=>defs.find(d=>d.id===key).icon+' '+amount).join(' · '):'Quantité invalide ou niveau maximum';
+ el.querySelector('[data-part-cost="'+id+'"]').textContent=valid?'Coût : '+Object.entries(total).map(([key,amount])=>defs.find(d=>d.id===key).icon+' '+amount).join(' · ')+' · ⏳ '+queueTime(flagshipPartPreview(part,n)):'Quantité invalide ou niveau maximum';
 });
 function flagshipUpgradeCost(){const n=state.flagshipLevel+1;return {wood:100*n,gold:75*n,iron:40*n}}
 document.getElementById('flagshipPanel').addEventListener('click',e=>{if(!e.target.closest('[data-save-captain-name]'))return;const name=document.getElementById('captainNickname')?.value.trim().slice(0,32);if(!name)return notify('Saisissez un pseudo');state.playerName=name;save();render();notify('🏴‍☠️ Navire renommé : L’Indomptable de '+name)});
