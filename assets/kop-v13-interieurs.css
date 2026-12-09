@@ -131,3 +131,36 @@
  #buildings .building,#buildings details.building{background-size:calc(100% - 28px) 100%!important}
  #buildings #buildingGrid>details.building>summary{font-size:12px!important}
 }
+
+/* V13.3 — ajustements localisés après validation visuelle V13.2. */
+#buildings #buildingGrid>.building,
+#buildings #buildingGrid>details.building,
+#buildings #academyBuildingFold{
+ background-size:calc(100% - 64px) 100%!important;
+}
+#buildings>.section>.building{
+ background-size:calc(100% - 68px) 100%!important;
+ text-align:center!important;
+}
+#buildings>.section>.building>h3{
+ display:block!important;width:100%!important;max-width:100%!important;
+ margin:0 auto 10px!important;padding:0 12px!important;
+ text-align:center!important;text-align-last:center!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ color:#4a2c18!important;-webkit-text-fill-color:#4a2c18!important;
+}
+#buildings>.section>.building>p{
+ text-align:center!important;text-align-last:center!important;
+ margin-left:auto!important;margin-right:auto!important;
+ max-width:90%!important;
+}
+#buildings>.section>.building>button.action{
+ display:block!important;width:max-content!important;max-width:90%!important;
+ margin:12px auto 0!important;
+}
+@media(max-width:700px){
+ #buildings #buildingGrid>.building,
+ #buildings #buildingGrid>details.building,
+ #buildings #academyBuildingFold{background-size:calc(100% - 40px) 100%!important}
+ #buildings>.section>.building{background-size:calc(100% - 44px) 100%!important}
+}
