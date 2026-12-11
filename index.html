@@ -1254,7 +1254,36 @@ document.addEventListener('pointerout',e=>{
  if(e.relatedTarget&&e.relatedTarget.closest?.('.view:not(.hide) .building,.view:not(.hide) button,.view:not(.hide) input,.view:not(.hide) select,.view:not(.hide) label'))return;
  requestAnimationFrame(()=>{if(deferredHoverRender&&!hoverBlocksRender()){deferredHoverRender=false;render();renderDialog()}});
 });
-setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();if(hoverBlocksRender())deferredHoverRender=true;else{deferredHoverRender=false;render();renderDialog()}save()},1000);
+// Actualiser les compteurs visibles sans remplacer les panneaux sous la souris.
+function updateHoveredBuildingCounters(){
+ const now=Date.now();
+ const jobs=[...(activeJob()?[activeJob()]:[]),...state.buildingQueue];
+ const hovered=document.querySelector('#buildingGrid details[data-building-id]:hover');
+ if(hovered){
+  const id=hovered.dataset.buildingId;
+  const d=defs.find(x=>x.id===id);
+  const summary=hovered.querySelector('summary');
+  if(d&&summary){
+   const busy=jobs.some(j=>j.id===id);
+   const value=d.emoji+' '+d.building+' · Niv. '+state.levels[id]+(busy?' · ⏳ En cours':'')+' · +'+(rate(id)*60).toFixed(1)+'/min';
+   if(summary.textContent!==value)summary.textContent=value;
+  }
+ }
+ // Le compte a rebours reste visible et exact pendant le survol du panneau.
+ const control=document.getElementById('controlBuildings');
+ if(control&&control.matches(':hover')&&jobs.length){
+  const label=control.querySelector('p.small');
+  const value='Fin de la file dans '+queueTime((jobs.at(-1).ends-now)/1000);
+  if(label&&label.textContent!==value)label.textContent=value;
+ }
+ const quick=document.querySelector('#quickActivityBar [data-quick-building]');
+ if(quick&&jobs.length){
+  const d=defs.find(x=>x.id===jobs[0].id);
+  const value='🏗️ '+(d?.building||'Bâtiment')+' · '+queueTime((jobs[0].ends-now)/1000);
+  if(quick.textContent!==value)quick.textContent=value;
+ }
+}
+setInterval(()=>{advance();finishJob();finishShips();finishExpeditions();if(hoverBlocksRender()){deferredHoverRender=true;updateHoveredBuildingCounters()}else{deferredHoverRender=false;render();renderDialog()}save()},1000);
 </script><script>
 /* Hauteur du marché mesurée sur son contenu réel, sans boucle de redimensionnement. */
 (function(){
