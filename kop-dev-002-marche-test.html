@@ -1,0 +1,111 @@
+<!doctype html><html lang="fr"><head><script>const kopTestStorage=Object.freeze({getItem:k=>window.localStorage.getItem('KOP-DEV-002-TEST::'+k),setItem:(k,v)=>window.localStorage.setItem('KOP-DEV-002-TEST::'+k,v),removeItem:k=>window.localStorage.removeItem('KOP-DEV-002-TEST::'+k)});</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>King of Pirates — Marché V3</title>
+<style>
+:root{color-scheme:dark;--bg:#071725;--panel:#102a3c;--edge:#426178;--gold:#f0c878;--text:#eaf2f6;--muted:#aac0ce}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#17455c,#071725 55%);color:var(--text);font:15px system-ui,sans-serif}header{padding:20px 26px;border-bottom:1px solid var(--edge);background:#081d2ee8}h1{font-family:Georgia,serif;color:var(--gold);margin:0;font-size:26px}h2{color:var(--gold);font-size:23px;margin:0 0 12px}h3{margin:0 0 10px}.muted,small{color:var(--muted)}.shell{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}aside{border-right:1px solid var(--edge);padding:20px 12px;display:flex;flex-direction:column;gap:8px}button,input,select{font:inherit}button{cursor:pointer;border:1px solid #54738a;background:#15384e;color:var(--text);padding:11px 13px;border-radius:9px}button:hover{background:#22506b}button.active{border-color:var(--gold);background:#34546a;color:#fff0c5}aside button{text-align:left}aside .bottom{margin-top:auto}main{padding:25px;min-width:0;max-width:1300px;width:100%;margin:0 auto;align-self:start}.tabs{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 22px}.panel{background:#102a3ce8;border:1px solid var(--edge);border-radius:15px;padding:20px;margin-bottom:17px;box-shadow:0 8px 25px #0002}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}input,select{background:#071d2d;color:white;border:1px solid #56778a;border-radius:9px;padding:11px;min-width:0}input[type=search]{width:min(100%,380px)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.stat{background:#0a2031;border:1px solid #37556b;padding:15px;border-radius:10px}.stat strong{display:block;color:var(--gold);font-size:21px;margin-top:6px}.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.chip{display:flex;align-items:center;gap:8px;border:1px solid #527184;border-radius:20px;padding:7px 12px;background:#0a2031}.chip button{border:0;background:none;padding:0 2px}.results{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.results button{padding:9px 12px}.legend{display:flex;flex-wrap:wrap;gap:16px;margin:12px 0}.legend span{display:inline-flex;gap:7px;align-items:center}.dot{width:11px;height:11px;border-radius:50%;display:inline-block}.chart{width:100%;height:auto;background:#091f30;border-radius:12px;border:1px solid #2c4a5d}.notice{padding:12px;border:1px solid #9c814c;border-radius:9px;background:#382d1b;color:#ffdf9c}.hidden{display:none}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px;border-bottom:1px solid #34566c}label{display:flex;gap:9px;align-items:center;margin:9px 0}footer{font-size:12px;color:var(--muted);margin:25px 0}@media(max-width:700px){.shell{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--edge);flex-direction:row;flex-wrap:wrap}aside .bottom{margin:0}main{padding:15px}header{padding:15px}.panel{padding:15px}}
+
+/* Identité visuelle commune aux écrans Chantier naval et Académie navale */
+:root{--bg:#0c344e;--panel:#204c63;--edge:#c7a16b;--gold:#ffdc94;--text:#fff4df;--muted:#e4d8c4}
+body{background:#0c344e;color:var(--text);font:15px/1.45 'Trebuchet MS',system-ui,sans-serif}
+.shell{min-height:100vh}
+main{max-width:none;padding:24px;background:#0c344e}
+h2{font:700 23px Georgia,serif;color:#ffdb94}
+h3{color:#ffdc94}
+.panel{background:#204c63;border:2px solid #c7a16b;border-radius:13px;box-shadow:0 4px 0 #10273955}
+button{background:linear-gradient(#315c6d,#173c54);border:2px solid #9e754d;border-radius:12px;color:#fff3d7;font-weight:bold}
+button:hover{background:linear-gradient(#47798a,#24536c)}
+button.active{background:linear-gradient(#d75c65,#96374e);border-color:#ffce85;color:white}
+input,select{background:#12364e;border:2px solid #c7a16b;color:#fff4df}
+.stat,.chip{background:#173b53;border-color:#c7a16b}
+.stat strong{color:#ffdf9c}
+.chart{background:#12364e;border:2px solid #c7a16b}
+td,th{border-bottom-color:#c7a16b66}
+.notice{border-color:#c7a16b}
+@media(max-width:700px){main{padding:15px}}
+
+/* Correspondance exacte avec les styles .section et .building du jeu principal */
+html,body,.shell,main{background:#15374f}
+main{background:radial-gradient(circle at top,#2c6177,#15374f);min-height:580px}
+.panel{background:linear-gradient(145deg,#32647a,#1c4058);border:3px solid #e2b879;border-radius:7px 19px 7px 19px;box-shadow:5px 6px 0 #0d283e}
+.panel h3{font:italic 900 20px Georgia,serif;color:#ffe1a2}
+.stat,.chip{background:linear-gradient(145deg,#32647a,#1c4058)}
+
+/* Fond transparent : la section parente du jeu fournit exactement la même couleur. */
+html,body,.shell,main{background:transparent!important}
+
+/* Masquer la barre de défilement sans désactiver le défilement à la molette. */
+html,body{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+</style></head><body><div class="shell"><main><h2>⚓ Marché mondial</h2><p class="muted">Commerce libre des sept océans · Démonstration locale</p><nav class="tabs" id="tabs"></nav><section id="content"></section><footer>V3 · Prix et annonces fictifs · Aucun achat réel, aucun serveur connecté · Site GitHub non modifié.</footer></main></div>
+<script>
+'use strict';
+const goods=[{id:'bois',name:'Bois',icon:'🪵',base:5,color:'#f2c879'},{id:'tissu',name:'Fer',icon:'🧵',base:13,color:'#ed8cb4'},{id:'pierre',name:'Pierre',icon:'🪨',base:8,color:'#8dd39c'},{id:'vivres',name:'Nourriture',icon:'🍖',base:12,color:'#db9b65'}];
+const tabs=['Acheter','Vendre','Mes annonces',"Offres d'achat","Marché de l'alliance",'Évolution des prix','Mes transactions'];
+const savedTab=(()=>{try{return kopTestStorage.getItem('kop.market.activeTab')}catch{return null}})();
+let tab=tabs.includes(savedTab)?savedTab:'Évolution des prix',selected=['bois','pierre'],days=30,filter='',history=[];
+const fmt=n=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:1});
+function series(g,d){return Array.from({length:d+1},(_,i)=>{let t=i-d;return Math.max(1,g.base*(1+.19*Math.sin((i+g.base)*.23)+.09*Math.cos(i*.47+g.base)+.005*t));});}
+function setTab(t){if(!tabs.includes(t))return;tab=t;try{kopTestStorage.setItem('kop.market.activeTab',t)}catch{}render();}
+function render(){document.getElementById('tabs').innerHTML=tabs.map(t=>`<button class="${t===tab?'active':''}" data-tab="${t}">${t}</button>`).join('');document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));let el=document.getElementById('content');if(tab==='Évolution des prix'){el.innerHTML=`<section class="panel"><h3>📈 Évolution des prix</h3><p class="muted">Recherchez et ajoutez plusieurs marchandises au même graphique.</p><input id="search" type="search" placeholder="🔎 Rechercher bois, pierre, fer..." aria-label="Rechercher une marchandise" autocomplete="off"><div class="results" id="results"></div><div class="chips" id="chips"></div><div class="row"><span>Période :</span>${[7,30,90].map(d=>`<button data-days="${d}" class="${d===days?'active':''}">${d} jours</button>`).join('')}</div></section><section class="panel"><div class="legend" id="legend"></div><svg id="graph" class="chart" viewBox="0 0 900 360" role="img" aria-label="Courbes fictives des prix sélectionnés"></svg><small>Données simulées pour la maquette. Courbes basées sur un prix par unité en pièces d'or.</small></section><section class="panel"><h3>📊 Indicateurs par marchandise</h3><div class="grid" id="stats"></div></section>`;document.getElementById('search').value=filter;document.getElementById('search').oninput=e=>{filter=e.target.value;renderSearch();};document.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{days=+b.dataset.days;render();});renderSearch();renderChart();}else if(tab==='Acheter'||tab==='Marché de l\'alliance'){el.innerHTML=`<section class="panel"><h3>🛒 ${tab}</h3><input type="search" id="marketSearch" placeholder="Rechercher une marchandise ou un pseudo"><div id="offers"></div></section>`;const inp=document.getElementById('marketSearch');inp.oninput=()=>renderOffers(inp.value);renderOffers('');}else if(tab==='Vendre'){el.innerHTML=`<section class="panel"><h3>💰 Publier une annonce (simulation)</h3><p class="muted">Prix libres · taxe de 5 % · confirmation si le prix est inhabituel.</p><div class="row"><select id="sellGood">${goods.map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select><input id="sellQty" type="number" min="1" value="1" aria-label="Quantité"><input id="sellPrice" type="number" min="1" value="5" aria-label="Prix unitaire"><button id="sellBtn">Simuler la vente</button></div><p id="sellMsg"></p></section>`;document.getElementById('sellBtn').onclick=()=>{let g=goods.find(x=>x.id===document.getElementById('sellGood').value),q=+document.getElementById('sellQty').value,p=+document.getElementById('sellPrice').value;if(!Number.isInteger(q)||q<1||p<1){document.getElementById('sellMsg').textContent='Saisissez une quantité et un prix valides.';return;}let unusual=p<g.base*.5||p>g.base*2;let msg=`${q} × ${g.name} à ${fmt(p)} or. Net après taxe de 5 % : ${fmt(q*p*.95)} or.`;if(unusual&&!confirm('Attention : prix très différent du marché fictif. Confirmer la simulation ?'))return;history.unshift(msg);document.getElementById('sellMsg').textContent='Annonce fictive enregistrée dans cette session : '+msg;};}else if(tab==='Mes annonces'||tab==='Mes transactions'){el.innerHTML=`<section class="panel"><h3>${tab}</h3>${history.length?history.map(x=>`<p>${x}</p>`).join(''):'<p class="muted">Aucune transaction fictive pour le moment.</p>'}</section>`;}else{el.innerHTML=`<section class="panel"><h3>📜 Offres d'achat</h3><p class="muted">Rubrique prévue dans la maquette. Les offres multijoueurs seront développées avec le serveur.</p></section>`;}}
+function renderSearch(){let q=filter.trim().toLocaleLowerCase('fr');document.getElementById('results').innerHTML=goods.filter(g=>!selected.includes(g.id)&&g.name.toLocaleLowerCase('fr').includes(q)).map(g=>`<button data-add="${g.id}">＋ ${g.icon} ${g.name}</button>`).join('')||'<small>Aucune autre marchandise correspondante.</small>';document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{selected.push(b.dataset.add);filter='';render();});document.getElementById('chips').innerHTML=selected.map(id=>{let g=goods.find(x=>x.id===id);return `<span class="chip"><span class="dot" style="background:${g.color}"></span>${g.name}<button data-remove="${id}" aria-label="Retirer ${g.name}">✕</button></span>`;}).join('')||'<small>Sélectionnez au moins une marchandise.</small>';document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{selected=selected.filter(x=>x!==b.dataset.remove);render();});}
+function renderChart(){let gs=goods.filter(g=>selected.includes(g.id)),svg=document.getElementById('graph');if(!gs.length){svg.innerHTML='<text x="450" y="180" fill="#aabfcb" text-anchor="middle">Ajoutez une marchandise pour afficher sa courbe</text>';document.getElementById('stats').innerHTML='';document.getElementById('legend').innerHTML='';return;}let vals=gs.flatMap(g=>series(g,days)),max=Math.ceil(Math.max(...vals)*1.15),min=0,plot={x:65,y:25,w:805,h:275};let parts=[];for(let k=0;k<=5;k++){let y=plot.y+plot.h*k/5;parts.push(`<line x1="${plot.x}" y1="${y}" x2="${plot.x+plot.w}" y2="${y}" stroke="#365165"/><text x="${plot.x-10}" y="${y+4}" text-anchor="end" fill="#aac0ce" font-size="12">${fmt(max*(1-k/5))}</text>`);}for(let k=0;k<=4;k++){let x=plot.x+plot.w*k/4;parts.push(`<text x="${x}" y="325" text-anchor="middle" fill="#aac0ce" font-size="12">J-${Math.round(days*(1-k/4))}</text>`);}gs.forEach(g=>{let s=series(g,days);let pts=s.map((v,i)=>`${plot.x+i*plot.w/days},${plot.y+plot.h*(1-v/max)}`).join(' ');parts.push(`<polyline points="${pts}" fill="none" stroke="${g.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);});svg.innerHTML=parts.join('');document.getElementById('legend').innerHTML=gs.map(g=>`<span><i class="dot" style="background:${g.color}"></i>${g.name}</span>`).join('');document.getElementById('stats').innerHTML=gs.map(g=>{let s=series(g,days),last=s.at(-1),prev=s.at(-2),delta=(last/prev-1)*100,range=s.slice(-2);return `<div class="stat"><span>${g.icon} ${g.name}</span><strong>${fmt(last)} 🪙</strong><small style="color:${delta>=0?'#86db9a':'#ff9494'}">${delta>=0?'↗':'↘'} ${fmt(Math.abs(delta))}% (variation fictive)</small><p class="muted">Bas 24 h : ${fmt(Math.min(...range))} · Haut 24 h : ${fmt(Math.max(...range))}</p></div>`;}).join('');}
+// Stocks PNJ individuels : démonstration locale par navigateur, sans compte serveur.
+const npcOffers=[
+ {good:'Bois',seller:'Capitaine Jack',price:5,maxQty:10000,alliance:false},
+ {good:'Pierre',seller:'Capitaine Jack',price:8,maxQty:8000,alliance:false},
+ {good:'Nourriture',seller:'Capitaine Jack',price:12,maxQty:10000,alliance:false},
+ {good:'Fer',seller:'Corsaire Luna',price:13,maxQty:6000,alliance:false}
+];
+const npcStockKey='kop.market.npcDailyStock.v3';
+const previousNpcStockKey='kop.market.npcDailyStock.v2';
+const legacyNpcStockKey='kop.market.npcDailyStock.v1';
+function parisDay(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+function loadNpcStock(){
+ const day=parisDay();
+ try{
+  const saved=JSON.parse(kopTestStorage.getItem(npcStockKey)||'null');
+  if(saved&&saved.day===day&&Array.isArray(saved.qty)&&saved.qty.length===npcOffers.length){
+   return saved.qty.map((q,i)=>Number.isSafeInteger(q)?Math.max(0,Math.min(npcOffers[i].maxQty,q)):npcOffers[i].maxQty);
+  }
+ }catch{}
+ // Conserver les achats du jour lors de la suppression des cristaux du marché.
+ try{
+  const previous=JSON.parse(kopTestStorage.getItem(previousNpcStockKey)||'null');
+  if(previous&&previous.day===day&&Array.isArray(previous.qty)&&previous.qty.length===5){
+   return previous.qty.slice(0,4).map((q,i)=>Number.isSafeInteger(q)?Math.max(0,Math.min(npcOffers[i].maxQty,q)):npcOffers[i].maxQty);
+  }
+ }catch{}
+ try{
+  const legacy=JSON.parse(kopTestStorage.getItem(legacyNpcStockKey)||'null');
+  if(legacy&&legacy.day===day&&Array.isArray(legacy.qty)&&legacy.qty.length===6){
+   const indexes=[0,1,2,3];
+   return indexes.map((oldIndex,i)=>Number.isSafeInteger(legacy.qty[oldIndex])?Math.max(0,Math.min(npcOffers[i].maxQty,legacy.qty[oldIndex])):npcOffers[i].maxQty);
+  }
+ }catch{}
+ return npcOffers.map(o=>o.maxQty);
+}
+let npcDay=parisDay(),npcQty=loadNpcStock();
+function syncNpcStock(){
+ const day=parisDay();
+ if(day!==npcDay){npcDay=day;npcQty=npcOffers.map(o=>o.maxQty);saveNpcStock();}
+}
+function saveNpcStock(){try{kopTestStorage.setItem(npcStockKey,JSON.stringify({day:npcDay,qty:npcQty}));}catch{}}
+const offers=npcOffers.map((o,i)=>({...o,get qty(){syncNpcStock();return npcQty[i];},set qty(v){syncNpcStock();npcQty[i]=Math.max(0,Math.min(o.maxQty,v));saveNpcStock();}}));
+window.addEventListener('storage',e=>{if(e.key===npcStockKey){npcDay=parisDay();npcQty=loadNpcStock();if(tab==='Acheter'||tab==="Marché de l'alliance"){const input=document.getElementById('marketSearch');if(input)renderOffers(input.value);}}});
+function renderOffers(q){
+ syncNpcStock();
+ const rows=offers.map((o,i)=>({...o,index:i})).filter(o=>(tab!=="Marché de l'alliance"||o.alliance)&&(o.good+' '+o.seller).toLowerCase().includes(q.toLowerCase()));
+ document.getElementById('offers').innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>Marchandise</th><th>Vendeur</th><th>Prix unitaire</th><th>Disponible</th><th>Quantité à acheter</th><th>Action</th></tr></thead><tbody>${rows.map(o=>`<tr><td>${o.good}</td><td><button data-seller="${o.seller}">${o.seller}</button></td><td>${o.price} 🪙</td><td>${fmt(o.qty)}</td><td><input type="number" data-qty="${o.index}" min="1" max="${o.qty}" step="1" value="${o.qty?1:0}" aria-label="Quantité de ${o.good} à acheter" style="width:100px" ${o.qty?'':'disabled'}></td><td><button data-buy="${o.index}" ${o.qty?'':'disabled'}>🛒 Acheter</button></td></tr>`).join('')}</tbody></table></div><p id="buyMsg" class="muted" role="status" aria-live="polite"></p><small>Stocks PNJ individuels enregistrés dans ce navigateur, renouvelés chaque jour à minuit (heure de Paris), sans report. Simulation : aucun or ni inventaire de joueur n'est modifié. Cliquez sur un pseudo pour filtrer ses annonces.</small>`;
+ document.querySelectorAll('[data-seller]').forEach(b=>b.onclick=()=>{document.getElementById('marketSearch').value=b.dataset.seller;renderOffers(b.dataset.seller);});
+ document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
+  const i=Number(b.dataset.buy),o=offers[i],input=document.querySelector('[data-qty="'+i+'"]'),quantity=Number(input.value),msg=document.getElementById('buyMsg');
+  if(!Number.isSafeInteger(quantity)||quantity<1||quantity>o.qty){msg.textContent='Quantité invalide : choisissez entre 1 et '+o.qty+' unité(s).';return;}
+  const total=quantity*o.price;
+  if(!confirm('Simuler l’achat de '+quantity+' × '+o.good+' auprès de '+o.seller+' pour '+fmt(total)+' pièces d’or ?'))return;
+  o.qty-=quantity;
+  history.unshift('Achat simulé : '+quantity+' × '+o.good+' auprès de '+o.seller+' pour '+fmt(total)+' pièces d’or.');
+  const search=document.getElementById('marketSearch').value;
+  renderOffers(search);
+  document.getElementById('buyMsg').textContent='Achat simulé confirmé : '+quantity+' × '+o.good+' pour '+fmt(total)+' pièces d’or. Stock restant : '+o.qty+'.';
+ });
+}
+render();
+</script></body></html>
