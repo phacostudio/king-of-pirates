@@ -520,10 +520,75 @@ function researchTotals(d,q){const total={};let duration=0;for(let n=1;n<=q;n++)
 function researchMax(d){const budget={...state.res};let n=0;for(let lvl=researchPending(d.id)+1;lvl<=researchLevelLimit(d);lvl++){const cost=researchCost(d,lvl);if(Object.entries(cost).some(([id,v])=>budget[id]<v))break;for(const [id,v] of Object.entries(cost))budget[id]-=v;n++}return n}
 function finishResearch(){let changed=false;while(state.researchJobs.length&&Date.now()>=state.researchJobs[0].ends){const j=state.researchJobs.shift();if(researchDefs.some(d=>d.id===j.id)){state.researchLevels[j.id]=Math.max(researchLevel(j.id),j.level);state.log.unshift('Recherche terminée : '+j.name+' niveau '+j.level);changed=true}}if(changed){state.log=state.log.slice(0,20);save();notify('🔬 Recherche terminée !')}}
 function orderResearch(id,raw){const d=researchDefs.find(x=>x.id===id),q=Number(raw);if(!d||!/^[0-9]+$/.test(raw)||!Number.isSafeInteger(q)||q<1||researchPending(id)+q>researchLevelLimit(d))return notify('Recherche limitée par le niveau du bâtiment ou de l’Académie');advance();const {total}=researchTotals(d,q);if(Object.entries(total).some(([id,v])=>state.res[id]<v))return notify('Ressources insuffisantes');for(const [id,v] of Object.entries(total))state.res[id]-=v;let start=Math.max(Date.now(),state.researchJobs.at(-1)?.ends||0);for(let n=1;n<=q;n++){const level=researchPending(id)+1;const job={id,name:d.name,level,starts:start,ends:start+researchDuration(level)};state.researchJobs.push(job);start=job.ends}save();render();notify(q+' niveau(x) de recherche commandé(s)')}
-function renderResearch(){const grid=document.getElementById('academyResearchGrid');if(!grid||grid.contains(document.activeElement)&&document.activeElement.matches('[data-research-qty]'))return;const values=Object.fromEntries([...grid.querySelectorAll('[data-research-qty]')].map(x=>[x.dataset.researchQty,x.value]));const openedResearch=new Set([...grid.querySelectorAll('details[data-research-id][open]')].map(el=>el.dataset.researchId));const openedGroups=new Set([...grid.querySelectorAll('details[data-research-group][open]')].map(el=>el.dataset.researchGroup));grid.innerHTML=[...new Set(researchDefs.map(d=>d.group))].map(group=>'<details class="building control-fold research-category" data-research-group="'+escapeHTML(group)+'"'+(openedGroups.has(group)?' open':'')+'><summary>'+group+'</summary><div class="control-fold-body"><div class="grid">'+researchDefs.filter(d=>d.group===group).map(d=>{const level=researchLevel(d.id),pending=researchPending(d.id),raw=values[d.id]??'1',q=Number(raw),valid=/^[0-9]+$/.test(raw)&&Number.isSafeInteger(q)&&q>0&&pending+q<=researchLevelLimit(d),calc=valid?researchTotals(d,q):null,ok=valid&&Object.entries(calc.total).every(([id,v])=>state.res[id]>=v);return '<details class="building control-fold research-item-fold" data-research-id="'+d.id+'"'+(openedResearch.has(d.id)?' open':'')+'><summary>'+d.icon+' '+d.name+' · Niv. '+level+'</summary><div class="control-fold-body"><p class="small">'+d.group+'</p><p>'+d.effect+' : +'+(d.bonus*100).toFixed(1)+' % par niveau</p><p>Niveau '+level+' / '+state.academyLevel+' · En attente : '+(pending-level)+'</p><div class="building-actions"><div class="building-quantity"><label>Niveaux</label><input type="text" inputmode="numeric" data-research-qty="'+d.id+'" value="'+escapeHTML(raw)+'"><button data-research-max="'+d.id+'" '+(researchMax(d)?'':'disabled')+'>MAX</button></div><button data-research-order="'+d.id+'" '+(!ok?'disabled':'')+'>🔬 Rechercher</button></div><p class="small" data-research-preview="'+d.id+'">'+(valid?'Coût : '+Object.entries(calc.total).map(([id,v])=>defs.find(x=>x.id===id).icon+' '+v).join(' · ')+' · ⏳ '+queueTime(calc.duration/1000):'Limite du bâtiment/de l’Académie atteinte ou quantité invalide')+'</p></div></details>'}).join('')+'</div></div></details>').join('')}
+// KOP-BUG-004 — Construire les volets de recherche une seule fois.
+// Les sections ouvertes, le focus et la sélection appartiennent au joueur.
+function researchCardHTML(d){
+ return '<details class="building control-fold research-item-fold" data-research-id="'+d.id+'">'+
+  '<summary></summary><div class="control-fold-body">'+
+  '<p class="small">'+escapeHTML(d.group)+'</p>'+
+  '<p>'+escapeHTML(d.effect)+' : +'+(d.bonus*100).toFixed(1)+' % par niveau</p>'+
+  '<p data-research-level></p>'+
+  '<div class="building-actions"><div class="building-quantity">'+
+  '<label for="research-qty-'+d.id+'">Niveaux</label>'+
+  '<input id="research-qty-'+d.id+'" type="text" inputmode="numeric" data-research-qty="'+d.id+'" value="1">'+
+  '<button data-research-max="'+d.id+'">MAX</button></div>'+
+  '<button data-research-order="'+d.id+'">🔬 Rechercher</button></div>'+
+  '<p class="small" data-research-preview="'+d.id+'"></p></div></details>';
+}
+function updateResearchCard(card,d){
+ const level=researchLevel(d.id),pending=researchPending(d.id);
+ const raw=card.querySelector('[data-research-qty]').value,q=Number(raw);
+ const valid=/^[0-9]+$/.test(raw)&&Number.isSafeInteger(q)&&q>0&&pending+q<=researchLevelLimit(d);
+ const calc=valid?researchTotals(d,q):null;
+ const locked=!valid||Object.entries(calc.total).some(([id,amount])=>state.res[id]<amount);
+ const preview=valid
+  ?'Coût : '+Object.entries(calc.total).map(([id,v])=>defs.find(x=>x.id===id).icon+' '+v).join(' · ')+' · ⏳ '+queueTime(calc.duration/1000)
+  :'Limite du bâtiment/de l’Académie atteinte ou quantité invalide';
+ const write=(selector,text)=>{
+  const el=card.querySelector(selector);
+  if(el.textContent!==text)el.textContent=text;
+ };
+ write('summary',d.icon+' '+d.name+' · Niv. '+level);
+ write('[data-research-level]','Niveau '+level+' / '+state.academyLevel+' · En attente : '+(pending-level));
+ write('[data-research-preview]',preview);
+ const max=card.querySelector('[data-research-max]'),order=card.querySelector('[data-research-order]');
+ const limitReached=researchMax(d)===0;
+ if(max.disabled!==limitReached)max.disabled=limitReached;
+ if(order.disabled!==locked)order.disabled=locked;
+}
+function renderResearch(){
+ const grid=document.getElementById('academyResearchGrid');
+ if(!grid)return;
+ if(!grid.firstElementChild){
+  grid.innerHTML=[...new Set(researchDefs.map(d=>d.group))].map(group=>
+   '<details class="building control-fold research-category" data-research-group="'+escapeHTML(group)+'">'+
+   '<summary>'+escapeHTML(group)+'</summary><div class="control-fold-body"><div class="grid">'+
+   researchDefs.filter(d=>d.group===group).map(researchCardHTML).join('')+
+   '</div></div></details>').join('');
+ }
+ for(const d of researchDefs){
+  const card=grid.querySelector('[data-research-id="'+d.id+'"]');
+  if(card)updateResearchCard(card,d);
+ }
+}
 document.getElementById('academyResearchGrid').addEventListener('click',e=>{const b=e.target.closest('[data-research-max],[data-research-order]');if(!b)return;const id=b.dataset.researchMax||b.dataset.researchOrder;if(b.hasAttribute('data-research-max')){const d=researchDefs.find(x=>x.id===id),input=e.currentTarget.querySelector('[data-research-qty="'+id+'"]');input.value=String(researchMax(d));input.dispatchEvent(new Event('input',{bubbles:true}))}else orderResearch(id,e.currentTarget.querySelector('[data-research-qty="'+id+'"]').value)});
-document.getElementById('academyResearchGrid').addEventListener('input',e=>{const id=e.target.dataset.researchQty;if(!id)return;const d=researchDefs.find(x=>x.id===id),raw=e.target.value,q=Number(raw),valid=/^[0-9]+$/.test(raw)&&Number.isSafeInteger(q)&&q>0&&researchPending(id)+q<=state.academyLevel,calc=valid?researchTotals(d,q):null;e.currentTarget.querySelector('[data-research-order="'+id+'"]').disabled=!valid||Object.entries(calc.total).some(([k,v])=>state.res[k]<v);e.currentTarget.querySelector('[data-research-preview="'+id+'"]').textContent=valid?'Coût : '+Object.entries(calc.total).map(([k,v])=>defs.find(x=>x.id===k).icon+' '+v).join(' · ')+' · ⏳ '+queueTime(calc.duration/1000):'Quantité invalide ou limite atteinte'});
-function renderAcademy(){const n=state.academyLevel,job=state.academyJob,c=academyCost(),ready=n<100&&!job&&Object.entries(c).every(([k,v])=>state.res[k]>=v),pending=academyPendingLevel();const status=document.getElementById('academyStatus'),statusInput=status.querySelector('#academyStatusLevels'),statusEditing=statusInput&&document.activeElement===statusInput,statusValue=statusEditing?statusInput.value:(status.dataset.quantity||'1');const statusCount=Number(statusValue),statusValid=/^[0-9]+$/.test(statusValue)&&Number.isSafeInteger(statusCount)&&statusCount>0&&pending+statusCount<=100;let statusTotal={wood:0,stone:0,gold:0},statusTime=0;if(statusValid)for(let i=1;i<=statusCount;i++){const cc=academyCost(pending+i);for(const k in statusTotal)statusTotal[k]+=cc[k];statusTime+=academyDuration(pending+i)}const statusCan=statusValid&&Object.entries(statusTotal).every(([k,v])=>state.res[k]>=v);if(!statusEditing)status.innerHTML='<h3>🏛️ Académie navale · '+(n?'Niveau '+n:'Non construite')+'</h3>'+(job?'<p>⏳ Niveau '+job.level+' en cours : '+queueTime((job.ends-Date.now())/1000)+' · '+state.academyQueue.length+' en attente</p>':n===100?'<p>Niveau maximum atteint.</p>':'<p>'+(n?'Améliorez le bâtiment pour développer ses futures recherches.':'Construisez le bâtiment pour déverrouiller les recherches.')+'</p>')+'<p class="small">Prochain niveau : 🪵 '+c.wood+' · 🪨 '+c.stone+' · 🪙 '+c.gold+'</p><div class="building-actions"><div class="building-quantity"><label for="academyStatusLevels">Niveaux</label><input id="academyStatusLevels" type="text" inputmode="numeric" value="'+escapeHTML(statusValue)+'" '+(pending<100?'':'disabled')+'><button type="button" id="academyStatusMax" '+(maxAffordableAcademy()?'':'disabled')+'>MAX</button></div><button id="academyBuild" '+(!statusCan?'disabled':'')+'>'+(n?'⚒️ Améliorer':'🏗️ Construire')+' l’Académie navale</button></div><p class="small" id="academyStatusPreview">'+(statusValid?'Coût total : 🪵 '+statusTotal.wood+' · 🪨 '+statusTotal.stone+' · 🪙 '+statusTotal.gold+' · ⏳ '+queueTime(statusTime/1000):'Nombre de niveaux invalide')+'</p>';document.getElementById('academyResearch').hidden=n===0;const island=document.getElementById('academyIslandHotspot'),building=document.getElementById('academyIslandBuilding');island.hidden=n===0;building.hidden=n===0;const academyFoldLevel=document.getElementById('academyFoldLevel');if(academyFoldLevel)academyFoldLevel.textContent=n;const card=document.getElementById('academyBuildingCard');const input=card.querySelector('#academyLevels'),editing=input&&document.activeElement===input,value=editing?input.value:(card.dataset.quantity||'1');const max=100-pending,quantity=Number(value),valid=/^[0-9]+$/.test(value)&&Number.isSafeInteger(quantity)&&quantity>0&&quantity<=max;let total={wood:0,stone:0,gold:0},seconds=0;if(valid){for(let i=1;i<=quantity;i++){const cost=academyCost(pending+i);for(const k in total)total[k]+=cost[k];seconds+=academyDuration(pending+i)}}const can=valid&&Object.entries(total).every(([k,v])=>state.res[k]>=v);if(!editing){card.innerHTML='<h3>🏛️ Académie navale · Niv. '+n+'</h3><p>'+(job?'⏳ Chantier en cours · '+queueTime((job.ends-Date.now())/1000):n?'Bâtiment construit · recherches accessibles.':'Bâtiment à construire.')+'</p><p class="small">Niveau après commandes : '+pending+' / 100</p><div class="building-actions"><div class="building-quantity"><label for="academyLevels">Niveaux</label><input id="academyLevels" type="text" inputmode="numeric" pattern="[0-9]*" value="'+escapeHTML(value)+'" '+(max?'':'disabled')+'><button type="button" id="academyMax" '+(maxAffordableAcademy()?'':'disabled')+'>MAX</button></div><button id="academyUpgrade" '+(!can?'disabled':'')+'>'+(max?'⚒️ Améliorer':'Niveau maximum')+'</button><button id="academyFromBuildings">🔬 Ouvrir l’Académie</button></div><p class="small" id="academyPreview">'+(valid?'Coût total : 🪵 '+total.wood+' · 🪨 '+total.stone+' · 🪙 '+total.gold+' · ⏳ '+queueTime(seconds/1000):'Indiquez un nombre de niveaux entre 1 et '+max)+ '</p>'}document.querySelector('[data-tab="academy"]').hidden=n===0;document.querySelector('[data-tab="academy"]').textContent='🔬 Académie navale'}
+document.getElementById('academyResearchGrid').addEventListener('input',e=>{
+ const card=e.target.closest('[data-research-id]');
+ const d=researchDefs.find(x=>x.id===e.target.dataset.researchQty);
+ if(card&&d)updateResearchCard(card,d);
+});
+function academyHeadline(academy){
+ const n=state.academyLevel,job=state.academyJob;
+ if(academy)return '<h3>🏛️ Académie navale · '+(n?'Niveau '+n:'Non construite')+'</h3>'+(job?'<p>⏳ Niveau '+job.level+' en cours : '+queueTime((job.ends-Date.now())/1000)+' · '+state.academyQueue.length+' en attente</p>':n===100?'<p>Niveau maximum atteint.</p>':'<p>'+(n?'Améliorez le bâtiment pour développer ses futures recherches.':'Construisez le bâtiment pour déverrouiller les recherches.')+'</p>');
+ return '<h3>🏛️ Académie navale · Niv. '+n+'</h3><p>'+(job?'⏳ Chantier en cours · '+queueTime((job.ends-Date.now())/1000):n?'Bâtiment construit · recherches accessibles.':'Bâtiment à construire.')+'</p>';
+}
+function buildingStockLabel(id){
+ return 'Production : '+(rate(id)*60).toFixed(1)+'/min · Stockage : '+Math.floor(state.res[id]).toLocaleString('fr-FR')+' / '+Math.floor(capacity(id)).toLocaleString('fr-FR');
+}
+function economyStockLabel(id){
+ return 'Stock : '+Math.floor(state.res[id])+' / '+capacity(id);
+}
+function renderAcademy(){const n=state.academyLevel,job=state.academyJob,c=academyCost(),ready=n<100&&!job&&Object.entries(c).every(([k,v])=>state.res[k]>=v),pending=academyPendingLevel();const status=document.getElementById('academyStatus'),statusInput=status.querySelector('#academyStatusLevels'),statusEditing=statusInput&&document.activeElement===statusInput,statusValue=statusEditing?statusInput.value:(status.dataset.quantity||'1');const statusCount=Number(statusValue),statusValid=/^[0-9]+$/.test(statusValue)&&Number.isSafeInteger(statusCount)&&statusCount>0&&pending+statusCount<=100;let statusTotal={wood:0,stone:0,gold:0},statusTime=0;if(statusValid)for(let i=1;i<=statusCount;i++){const cc=academyCost(pending+i);for(const k in statusTotal)statusTotal[k]+=cc[k];statusTime+=academyDuration(pending+i)}const statusCan=statusValid&&Object.entries(statusTotal).every(([k,v])=>state.res[k]>=v);if(!statusEditing)status.innerHTML=academyHeadline(true)+'<p class="small">Prochain niveau : 🪵 '+c.wood+' · 🪨 '+c.stone+' · 🪙 '+c.gold+'</p><div class="building-actions"><div class="building-quantity"><label for="academyStatusLevels">Niveaux</label><input id="academyStatusLevels" type="text" inputmode="numeric" value="'+escapeHTML(statusValue)+'" '+(pending<100?'':'disabled')+'><button type="button" id="academyStatusMax" '+(maxAffordableAcademy()?'':'disabled')+'>MAX</button></div><button id="academyBuild" '+(!statusCan?'disabled':'')+'>'+(n?'⚒️ Améliorer':'🏗️ Construire')+' l’Académie navale</button></div><p class="small" id="academyStatusPreview">'+(statusValid?'Coût total : 🪵 '+statusTotal.wood+' · 🪨 '+statusTotal.stone+' · 🪙 '+statusTotal.gold+' · ⏳ '+queueTime(statusTime/1000):'Nombre de niveaux invalide')+'</p>';document.getElementById('academyResearch').hidden=n===0;const island=document.getElementById('academyIslandHotspot'),building=document.getElementById('academyIslandBuilding');island.hidden=n===0;building.hidden=n===0;const academyFoldLevel=document.getElementById('academyFoldLevel');if(academyFoldLevel)academyFoldLevel.textContent=n;const card=document.getElementById('academyBuildingCard');const input=card.querySelector('#academyLevels'),editing=input&&document.activeElement===input,value=editing?input.value:(card.dataset.quantity||'1');const max=100-pending,quantity=Number(value),valid=/^[0-9]+$/.test(value)&&Number.isSafeInteger(quantity)&&quantity>0&&quantity<=max;let total={wood:0,stone:0,gold:0},seconds=0;if(valid){for(let i=1;i<=quantity;i++){const cost=academyCost(pending+i);for(const k in total)total[k]+=cost[k];seconds+=academyDuration(pending+i)}}const can=valid&&Object.entries(total).every(([k,v])=>state.res[k]>=v);if(!editing){card.innerHTML=academyHeadline(false)+'<p class="small">Niveau après commandes : '+pending+' / 100</p><div class="building-actions"><div class="building-quantity"><label for="academyLevels">Niveaux</label><input id="academyLevels" type="text" inputmode="numeric" pattern="[0-9]*" value="'+escapeHTML(value)+'" '+(max?'':'disabled')+'><button type="button" id="academyMax" '+(maxAffordableAcademy()?'':'disabled')+'>MAX</button></div><button id="academyUpgrade" '+(!can?'disabled':'')+'>'+(max?'⚒️ Améliorer':'Niveau maximum')+'</button><button id="academyFromBuildings">🔬 Ouvrir l’Académie</button></div><p class="small" id="academyPreview">'+(valid?'Coût total : 🪵 '+total.wood+' · 🪨 '+total.stone+' · 🪙 '+total.gold+' · ⏳ '+queueTime(seconds/1000):'Indiquez un nombre de niveaux entre 1 et '+max)+ '</p>'}document.querySelector('[data-tab="academy"]').hidden=n===0;document.querySelector('[data-tab="academy"]').textContent='🔬 Académie navale'}
 document.getElementById('academyBuildingCard').addEventListener('input',e=>{if(e.target.id!=='academyLevels')return;const card=e.currentTarget;card.dataset.quantity=e.target.value;const n=academyPendingLevel(),q=e.target.value,valid=/^[0-9]+$/.test(q)&&Number.isSafeInteger(Number(q))&&Number(q)>0&&Number(q)<=100-n;let total={wood:0,stone:0,gold:0},time=0;if(valid){for(let i=1;i<=Number(q);i++){const cc=academyCost(n+i);for(const k in total)total[k]+=cc[k];time+=academyDuration(n+i)}}const ok=valid&&Object.entries(total).every(([k,v])=>state.res[k]>=v);card.querySelector('#academyUpgrade').disabled=!ok;card.querySelector('#academyPreview').textContent=valid?'Coût total : 🪵 '+total.wood+' · 🪨 '+total.stone+' · 🪙 '+total.gold+' · ⏳ '+queueTime(time/1000):'Nombre de niveaux invalide'});
 document.getElementById('academyBuildingCard').addEventListener('click',e=>{if(e.target.id==='academyFromBuildings')tab('academy');if(e.target.id==='academyMax'){const input=document.getElementById('academyLevels');input.value=String(maxAffordableAcademy());input.dispatchEvent(new Event('input',{bubbles:true}))}if(e.target.id==='academyUpgrade')academyBatch(document.getElementById('academyLevels').value)});
 document.getElementById('academyIslandHotspot').addEventListener('click',()=>tab('academy'));
@@ -541,11 +606,54 @@ function renderInventory(){
  }).join('');
 }
 function addInventoryItem(item){if(!item||!inventoryCategories.some(([id])=>id===item.category)||typeof item.name!=='string'||!item.name.trim())return false;const qty=Math.floor(Number(item.quantity)||1);if(!Number.isSafeInteger(qty)||qty<1)return false;if(!Array.isArray(state.inventory))state.inventory=[];const id=String(item.id||item.category+'-'+item.name).slice(0,80);const existing=state.inventory.find(x=>x.id===id);if(existing)existing.quantity+=qty;else state.inventory.push({id,name:item.name.trim().slice(0,100),category:item.category,quantity:qty,description:String(item.description||'').slice(0,300)});save();renderInventory();return true}
-function render(){renderWarehouse();renderInventory();finishFlagshipParts();document.getElementById('mainIslandName').textContent='🏝️ '+state.islandName;document.getElementById('captainIslandName').textContent=state.islandName;finishAcademy();finishResearch();renderAcademy();renderResearch();renderAcademyActiveResearch();document.getElementById('resources').innerHTML=defs.map(d=>{const cap=capacity(d.id),pct=cap>0?100*state.res[d.id]/cap:0,status=pct>=100?'full':pct>=98?'critical':pct>=80?'warning':'ok';return '<button type="button" class="resource storage-'+status+'" data-resource-building="'+d.id+'" aria-label="Ouvrir '+d.building+' pour '+d.label+'" title="Ouvrir '+d.building+' · Stockage '+pct.toFixed(1)+' % · '+Math.floor(state.res[d.id]).toLocaleString('fr-FR')+' / '+Math.floor(cap).toLocaleString('fr-FR')+'"><span>'+d.icon+' '+d.label+'</span><b>'+Math.floor(state.res[d.id]).toLocaleString('fr-FR')+'</b><span>'+pct.toFixed(1)+' % · +'+(rate(d.id)*60).toFixed(1)+'/min</span></button>'}).join('')+'<div class="resource storage-unknown" title="Capacité de stockage de l’Aether à définir"><span>🔮 Aether</span><b>'+Math.floor(state.res.aetherCrystal||0).toLocaleString('fr-FR')+'</b><span>Stockage à définir</span></div>';
+// KOP-BUG-004 — Ne synchroniser que le contenu des compteurs, jamais les
+// <details> ni les formulaires. Les modèles gardent leur échappement habituel.
+// Conserver les nœuds maintient le survol, le focus et les transitions de jauge.
+function syncLiveHTML(target,html){
+ if(!target)return;
+ const template=document.createElement('template');
+ template.innerHTML=html;
+ function syncChildren(parent,next){
+  const wanted=[...next.childNodes];
+  while(parent.childNodes.length>wanted.length)parent.lastChild.remove();
+  wanted.forEach((fresh,i)=>{
+   const current=parent.childNodes[i];
+   if(!current){parent.appendChild(fresh);return}
+   if(current.isEqualNode(fresh))return;
+   if(current.nodeName!==fresh.nodeName){
+    current.replaceWith(fresh);
+    return;
+   }
+   if(current.nodeType!==Node.ELEMENT_NODE){
+    current.nodeValue=fresh.nodeValue;
+    return;
+   }
+   // Un raccourci dont la destination change est une nouvelle action.
+   if(current.tagName==='BUTTON' && ['data-quick-building','data-quick-tab','data-open-building']
+      .some(key=>current.getAttribute(key)!==fresh.getAttribute(key))){
+    current.replaceWith(fresh);
+    return;
+   }
+   for(const key of current.getAttributeNames()){
+    if(!fresh.hasAttribute(key))current.removeAttribute(key);
+   }
+   for(const {name,value} of fresh.attributes){
+    if(current.getAttribute(name)!==value)current.setAttribute(name,value);
+   }
+   syncChildren(current,fresh);
+  });
+ }
+ syncChildren(target,template.content);
+}
+function renderResources(){
+ const html=defs.map(d=>{const cap=capacity(d.id),pct=cap>0?100*state.res[d.id]/cap:0,status=pct>=100?'full':pct>=98?'critical':pct>=80?'warning':'ok';return '<button type="button" class="resource storage-'+status+'" data-resource-building="'+d.id+'" aria-label="Ouvrir '+d.building+' pour '+d.label+'" title="Ouvrir '+d.building+' · Stockage '+pct.toFixed(1)+' % · '+Math.floor(state.res[d.id]).toLocaleString('fr-FR')+' / '+Math.floor(cap).toLocaleString('fr-FR')+'"><span>'+d.icon+' '+d.label+'</span><b>'+Math.floor(state.res[d.id]).toLocaleString('fr-FR')+'</b><span>'+pct.toFixed(1)+' % · +'+(rate(d.id)*60).toFixed(1)+'/min</span></button>'}).join('')+'<div class="resource storage-unknown" title="Capacité de stockage de l’Aether à définir"><span>🔮 Aether</span><b>'+Math.floor(state.res.aetherCrystal||0).toLocaleString('fr-FR')+'</b><span>Stockage à définir</span></div>';
+ syncLiveHTML(document.getElementById('resources'),html);
+}
+function render(){renderWarehouse();renderInventory();finishFlagshipParts();document.getElementById('mainIslandName').textContent='🏝️ '+state.islandName;document.getElementById('captainIslandName').textContent=state.islandName;finishAcademy();finishResearch();renderAcademy();renderResearch();renderAcademyActiveResearch();renderResources();
 document.getElementById('buildingsWarehouseLevel').textContent='Niveau '+warehouseLevel();
 const grid=document.getElementById('buildingGrid'),expandedBuildings=new Set(grid.querySelector('details[data-building-id]')?[...grid.querySelectorAll('details[data-building-id][open]')].map(el=>el.dataset.buildingId):(Array.isArray(uiState.buildings)?uiState.buildings:[])),savedCounts=Object.fromEntries([...grid.querySelectorAll('[data-level-count]')].map(el=>[el.dataset.levelCount,el.value])),editingBuilding=grid.contains(document.activeElement)&&document.activeElement.matches('[data-level-count]');if(!editingBuilding){
 const editing=null;
-const nextBuildingMarkup=[...defs].sort((a,b)=>Number(!!([...(activeJob()?[activeJob()]:[]),...state.buildingQueue].some(j=>j.id===b.id)))-Number(!!([...(activeJob()?[activeJob()]:[]),...state.buildingQueue].some(j=>j.id===a.id)))).map(d=>{const level=pendingLevel(d.id),max=Math.max(0,100-level),n=savedCounts[d.id]??'1',quantity=Math.max(1,Math.min(max,Math.floor(Number(n)||1)));let total={wood:0,stone:0,gold:0},seconds=0;for(let i=0;i<quantity;i++){const cc=cost(d.id,level+i);for(const k of Object.keys(total))total[k]+=cc[k];seconds+=durationFor(d.id,level+i)}const valid=/^[0-9]+$/.test(n)&&Number.isSafeInteger(Number(n))&&Number(n)>0&&Number(n)<=max,ok=valid&&Object.entries(total).every(([k,v])=>state.res[k]>=v);return '<details class="building control-fold building-fold" data-building-id="'+d.id+'"'+(expandedBuildings.has(d.id)?' open':'')+'><summary>'+d.emoji+' '+d.building+' · Niv. '+state.levels[d.id]+([...(activeJob()?[activeJob()]:[]),...state.buildingQueue].some(j=>j.id===d.id)?' · ⏳ En cours':'')+' · +'+(rate(d.id)*60).toFixed(1)+'/min</summary><div class="building-fold-content"><p>'+d.desc+'</p><p>Production : '+(rate(d.id)*60).toFixed(1)+'/min · Stockage : '+Math.floor(state.res[d.id]).toLocaleString('fr-FR')+' / '+Math.floor(capacity(d.id)).toLocaleString('fr-FR')+'</p><p class="small">Niveau après commandes : '+level+' / 100</p><div class="building-actions"><div class="building-quantity"><label for="levels-'+d.id+'">Niveaux</label><input id="levels-'+d.id+'" data-level-count="'+d.id+'" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="'+escapeHTML(n)+'" '+(max?'':'disabled')+'><button type="button" data-max-level="'+d.id+'" '+(maxAffordableBuilding(d.id)?'':'disabled')+'>MAX</button></div><button data-upgrade="'+d.id+'" '+(!ok?'disabled':'')+'>'+(max?'⚒️ Améliorer':'Niveau maximum')+'</button><button type="button" data-details="'+d.id+'">📜 Ouvrir la fiche</button></div><p class="small" data-level-preview="'+d.id+'">Coût total : 🪵 '+total.wood+' · 🪨 '+total.stone+' · 🪙 '+total.gold+' · ⏳ '+queueTime(seconds)+'</p></div></details>'}).join('');
+const nextBuildingMarkup=[...defs].sort((a,b)=>Number(!!([...(activeJob()?[activeJob()]:[]),...state.buildingQueue].some(j=>j.id===b.id)))-Number(!!([...(activeJob()?[activeJob()]:[]),...state.buildingQueue].some(j=>j.id===a.id)))).map(d=>{const level=pendingLevel(d.id),max=Math.max(0,100-level),n=savedCounts[d.id]??'1',quantity=Math.max(1,Math.min(max,Math.floor(Number(n)||1)));let total={wood:0,stone:0,gold:0},seconds=0;for(let i=0;i<quantity;i++){const cc=cost(d.id,level+i);for(const k of Object.keys(total))total[k]+=cc[k];seconds+=durationFor(d.id,level+i)}const valid=/^[0-9]+$/.test(n)&&Number.isSafeInteger(Number(n))&&Number(n)>0&&Number(n)<=max,ok=valid&&Object.entries(total).every(([k,v])=>state.res[k]>=v);return '<details class="building control-fold building-fold" data-building-id="'+d.id+'"'+(expandedBuildings.has(d.id)?' open':'')+'><summary>'+d.emoji+' '+d.building+' · Niv. '+state.levels[d.id]+([...(activeJob()?[activeJob()]:[]),...state.buildingQueue].some(j=>j.id===d.id)?' · ⏳ En cours':'')+' · +'+(rate(d.id)*60).toFixed(1)+'/min</summary><div class="building-fold-content"><p>'+d.desc+'</p><p data-building-stock>'+buildingStockLabel(d.id)+'</p><p class="small">Niveau après commandes : '+level+' / 100</p><div class="building-actions"><div class="building-quantity"><label for="levels-'+d.id+'">Niveaux</label><input id="levels-'+d.id+'" data-level-count="'+d.id+'" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="'+escapeHTML(n)+'" '+(max?'':'disabled')+'><button type="button" data-max-level="'+d.id+'" '+(maxAffordableBuilding(d.id)?'':'disabled')+'>MAX</button></div><button data-upgrade="'+d.id+'" '+(!ok?'disabled':'')+'>'+(max?'⚒️ Améliorer':'Niveau maximum')+'</button><button type="button" data-details="'+d.id+'">📜 Ouvrir la fiche</button></div><p class="small" data-level-preview="'+d.id+'">Coût total : 🪵 '+total.wood+' · 🪨 '+total.stone+' · 🪙 '+total.gold+' · ⏳ '+queueTime(seconds)+'</p></div></details>'}).join('');
 if(grid.__kopLastMarkup!==nextBuildingMarkup){
   if(!grid.querySelector('details[data-building-id][open]')){
     grid.innerHTML=nextBuildingMarkup;
@@ -578,6 +686,8 @@ if(grid.__kopLastMarkup!==nextBuildingMarkup){
   }
 }
 if(editing){const input=grid.querySelector('[data-level-count="'+editing.id+'"]');if(input){input.focus();try{input.setSelectionRange(editing.start,editing.end)}catch(e){}}}
+}else{
+ updateProductionCards('buildings');
 }
 renderControlPanel();document.getElementById('levels').textContent=defs.reduce((n,d)=>n+state.levels[d.id],0);
 document.getElementById('rate').textContent=defs.reduce((n,d)=>n+rate(d.id),0).toFixed(1)+'/s';
@@ -601,7 +711,15 @@ document.getElementById('buildingGrid').addEventListener('input',e=>{const input
 
 document.getElementById('reset').addEventListener('click',()=>{if(confirm('Effacer votre progression locale et recommencer ?')){state=fresh();closeBuilding();save();render();notify('Nouvelle aventure commencée')}});
 
-function renderEconomy(){renderFleetGroups();const grid=document.getElementById('economyGrid');if(!grid)return;grid.innerHTML=defs.map(d=>'<article class="building"><h3>'+d.icon+' '+d.label+'</h3><p>'+d.building+' · niveau '+state.levels[d.id]+'</p><p>Stock : '+Math.floor(state.res[d.id])+' / '+capacity(d.id)+'</p><label for="prod-'+d.id+'">Production : '+state.economy[d.id]+' %</label><input id="prod-'+d.id+'" data-production="'+d.id+'" type="range" min="0" max="100" step="10" value="'+state.economy[d.id]+'" style="width:100%;accent-color:#f4c57d"><p>+'+(rate(d.id)*60).toFixed(1)+'/min</p></article>').join('')}
+function renderEconomy(){renderFleetGroups();const grid=document.getElementById('economyGrid');if(!grid)return;
+ if(grid.contains(document.activeElement)&&document.activeElement.matches('[data-production]')){
+  updateProductionCards('economy');
+  const id=document.activeElement.dataset.production;
+  const label=grid.querySelector('label[for="prod-'+id+'"]');
+  if(label)label.textContent='Production : '+state.economy[id]+' %';
+  return;
+ }
+ grid.innerHTML=defs.map(d=>'<article class="building"><h3>'+d.icon+' '+d.label+'</h3><p data-economy-level>'+d.building+' · niveau '+state.levels[d.id]+'</p><p data-economy-stock="'+d.id+'">'+economyStockLabel(d.id)+'</p><label for="prod-'+d.id+'">Production : '+state.economy[d.id]+' %</label><input id="prod-'+d.id+'" data-production="'+d.id+'" type="range" min="0" max="100" step="10" value="'+state.economy[d.id]+'" style="width:100%;accent-color:#f4c57d"><p data-economy-rate>+'+(rate(d.id)*60).toFixed(1)+'/min</p></article>').join('')}
 document.getElementById('economyGrid').addEventListener('change',e=>{const id=e.target.dataset.production;if(!defs.some(d=>d.id===id))return;advance();state.economy[id]=Math.max(0,Math.min(100,Number(e.target.value)||0));save();render();notify('⚙️ Production '+defs.find(d=>d.id===id).label+' : '+state.economy[id]+' %')});
 /* V1.0 — Combat naval PvE : dégâts persistants, butin et réparations. */
 const enemies=[
@@ -835,13 +953,14 @@ function updateExpeditionSummary(island){
 function renderMapExpeditions(){
  const el=document.getElementById('mapExpeditions');if(!el)return;
  const now=Date.now(),exp=state.expeditions;
- el.innerHTML=exp.length?'<div class="queue-list">'+exp.map(e=>{
+ const html=exp.length?'<div class="queue-list">'+exp.map(e=>{
   const island=islands.find(i=>i.id===e.island),ship=shipDefs.find(d=>d.id===e.ship);
   const count=Array.isArray(e.shipIndices)?e.shipIndices.length:1;
   const label=e.groupName?escapeHTML(e.groupName)+' · '+count+' navire(s)':count>1?count+' navires':(ship?.icon||'🚢')+' '+escapeHTML(ship?.name||'Navire');
   const progress=Number.isFinite(e.starts)?Math.min(100,Math.max(0,(now-e.starts)/Math.max(1,e.ends-e.starts)*100)):0;
   return '<div class="queue-row active"><div><strong>🧭 '+escapeHTML(island?.name||'Destination')+'</strong><small>'+label+'</small><div class="queue-track"><div class="queue-fill" style="width:'+progress+'%"></div></div></div><strong>Retour dans '+queueTime((e.ends-now)/1000)+'</strong></div>';
  }).join('')+'</div>':'<p class="queue-empty">Aucune expédition en cours.</p>';
+ syncLiveHTML(el,html);
 }
 function renderExploration(){
  const map=document.getElementById('seaMap');if(!map)return;
@@ -947,7 +1066,7 @@ function renderNavalStatus(){
  const row=(title,detail,time,pct)=>'<div class="queue-row active"><div><strong>'+title+'</strong><small>'+detail+'</small>'+(pct===null?'':'<div class="queue-track"><div class="queue-fill" style="width:'+pct+'%"></div></div>')+'</div><strong>'+time+'</strong></div>';
  let html='<h3>🚢 Construction navale · '+count.toLocaleString('fr-FR')+' navire(s)</h3>';
  html+=jobs.length?'<p class="small">Fin de la file dans '+queueTime((jobs.at(-1).ends-now)/1000)+'</p><div class="queue-list">'+jobs.slice(0,20).map((j,i)=>{const d=shipDefs.find(x=>x.id===j.id);if(!d)return '';const first=j.starts+queuedShipSeconds(j,d)*1000;return row(d.icon+' '+escapeHTML(d.name),j.count.toLocaleString('fr-FR')+' navire(s) · '+(i===0?'En construction':'En attente'),i===0?queueTime((first-now)/1000):'Dans '+queueTime((j.starts-now)/1000),i===0?progress(j.starts,first):null)}).join('')+'</div>'+(jobs.length>20?'<p class="small">+'+(jobs.length-20)+' autres lots</p>':'') :'';
- el.innerHTML=html;
+ syncLiveHTML(el, html);
 }
 function renderFlagshipStatus(){
  const el=document.getElementById('flagshipStatus');if(!el)return;
@@ -961,7 +1080,7 @@ function renderFlagshipStatus(){
   if(missing)html+='<p class="small">Coût de réparation : 🪵 '+wood+' · 🪙 '+gold+(shipBusy(i)?' · Navire actuellement en mer':'')+'</p>';
   
  }
- el.innerHTML=html;
+ syncLiveHTML(el, html);
 }
 function renderNaval(){
  renderNavalStatus();
@@ -1127,11 +1246,12 @@ function queueTime(seconds){const s=Math.max(0,Math.ceil(seconds));const d=Math.
 function renderAcademyActiveResearch(){
  const el=document.getElementById('academyActiveResearch');if(!el)return;
  const now=Date.now(),jobs=state.researchJobs||[];
- el.innerHTML=jobs.length?'<div class="queue-list">'+jobs.map(j=>'<div class="queue-row active"><div><strong>🔬 '+escapeHTML(j.name)+'</strong><small>Recherche en cours</small>'+(Number.isFinite(j.starts)?'<div class="queue-track"><div class="queue-fill" style="width:'+Math.min(100,Math.max(0,(now-j.starts)/Math.max(1,j.ends-j.starts)*100))+'%"></div></div>':'')+'</div><strong>'+queueTime((j.ends-now)/1000)+'</strong></div>').join('')+'</div>':'<p class="queue-empty">Aucune recherche en cours.</p>';
- if(state.academyJob)el.innerHTML+='<p class="small">🏛️ Académie navale : niveau '+state.academyJob.level+' · '+queueTime((state.academyJob.ends-now)/1000)+' · '+state.academyQueue.length+' niveau(x) en attente.</p>';
+ let html=jobs.length?'<div class="queue-list">'+jobs.map(j=>'<div class="queue-row active"><div><strong>🔬 '+escapeHTML(j.name)+'</strong><small>Recherche en cours</small>'+(Number.isFinite(j.starts)?'<div class="queue-track"><div class="queue-fill" style="width:'+Math.min(100,Math.max(0,(now-j.starts)/Math.max(1,j.ends-j.starts)*100))+'%"></div></div>':'')+'</div><strong>'+queueTime((j.ends-now)/1000)+'</strong></div>').join('')+'</div>':'<p class="queue-empty">Aucune recherche en cours.</p>';
+ if(state.academyJob)html+='<p class="small">🏛️ Académie navale : niveau '+state.academyJob.level+' · '+queueTime((state.academyJob.ends-now)/1000)+' · '+state.academyQueue.length+' niveau(x) en attente.</p>';
+ syncLiveHTML(el,html);
 }
 function renderEmpireOverview(){
- const put=(id,html)=>{const el=document.getElementById(id);if(el)el.innerHTML=html};
+ const put=(id,html)=>syncLiveHTML(document.getElementById(id),html);
  const number=n=>Math.floor(n).toLocaleString('fr-FR');
  put('controlIslands','<p>🏰 1 île principale actuellement gérée : <strong>'+escapeHTML(state.islandName)+'</strong>.</p><p class="small">Gestion de plusieurs îles et conquêtes : à développer.</p>');
  put('controlAlerts','<p class="queue-empty">Aucune alerte enregistrée dans ce prototype local.</p><p class="small">Les attaques et détections ennemies nécessitent le futur système multijoueur.</p>');
@@ -1145,10 +1265,9 @@ function renderCaptainProgress(){
  const el=document.getElementById('captainProgress');if(!el)return;
  const stats=state.combatStats||{pveWins:0,pveLosses:0,pvpWins:0,pvpLosses:0};
  const need=xpNeed(state.captainLevel),xp=Math.max(0,state.captainXp||0),percent=need>0?Math.min(100,100*xp/need):100;
- el.innerHTML='<div class="captain-progress-head"><strong>🏴‍☠️ Niveau '+state.captainLevel+'</strong><span>'+xp.toLocaleString('fr-FR')+' / '+need.toLocaleString('fr-FR')+' XP · '+percent.toFixed(1)+' %</span></div><div class="captain-progress-track" role="progressbar" aria-label="Expérience du capitaine" aria-valuemin="0" aria-valuemax="'+need+'" aria-valuenow="'+xp+'"><div class="captain-progress-fill" style="width:'+percent+'%"></div></div><p class="small">🏆 Victoires PvE : '+stats.pveWins+' · PvP : '+stats.pvpWins+'　|　💀 Défaites PvE : '+stats.pveLosses+' · PvP : '+stats.pvpLosses+'</p>';
+ syncLiveHTML(el, '<div class="captain-progress-head"><strong>🏴‍☠️ Niveau '+state.captainLevel+'</strong><span>'+xp.toLocaleString('fr-FR')+' / '+need.toLocaleString('fr-FR')+' XP · '+percent.toFixed(1)+' %</span></div><div class="captain-progress-track" role="progressbar" aria-label="Expérience du capitaine" aria-valuemin="0" aria-valuemax="'+need+'" aria-valuenow="'+xp+'"><div class="captain-progress-fill" style="width:'+percent+'%"></div></div><p class="small">🏆 Victoires PvE : '+stats.pveWins+' · PvP : '+stats.pvpWins+'　|　💀 Défaites PvE : '+stats.pveLosses+' · PvP : '+stats.pvpLosses+'</p>');
 }
-function renderControlPanel(){
- renderCaptainProgress();
+function renderControlPanel(liveOnly=false){
  const now=Date.now(),jobs=[...(activeJob()?[activeJob()]:[]),...state.buildingQueue],ships=state.shipQueue,exp=state.expeditions;
  const shipCount=ships.reduce((n,j)=>n+j.count,0);
  const quickBar=document.getElementById('quickActivityBar');
@@ -1159,33 +1278,36 @@ function renderControlPanel(){
   if(exp.length)quick.push('<button type="button" data-quick-tab="map">🧭 '+exp.length+' expédition(s) · '+queueTime((Math.min(...exp.map(e=>e.ends))-now)/1000)+'</button>');
   if((state.researchJobs||[]).length)quick.push('<button type="button" data-quick-tab="academy">🔬 Recherche · '+queueTime((state.researchJobs[0].ends-now)/1000)+'</button>');
   if(state.academyJob)quick.push('<button type="button" data-quick-tab="academy">🏛️ Académie · '+queueTime((state.academyJob.ends-now)/1000)+'</button>');
-  quickBar.innerHTML=quick.join('');
+  syncLiveHTML(quickBar, quick.join(''));
  }
  const activityCount=jobs.length+ships.length+exp.length+(state.researchJobs||[]).length+(state.academyJob?1:0)+(state.flagshipPartQueue||[]).length+(Array.isArray(state.spyMissions)?state.spyMissions.length:0);
  const navActivity=document.getElementById('navControlActivity');if(navActivity){navActivity.hidden=!activityCount;navActivity.textContent='⏳ '+activityCount;navActivity.title=activityCount+' activité(s) en cours';}
-
+ // Hors de cette vue, seule la barre des activités est visible.
+ if(liveOnly && document.getElementById('control').classList.contains('hide'))return;
+ renderCaptainProgress();
  renderEmpireOverview();
  // Les combats sont instantanés : aucune bataille active à suivre pour le moment.
- document.getElementById('controlBattles').innerHTML='<p class="queue-empty">Aucune bataille en cours.</p>';
+ syncLiveHTML(document.getElementById('controlBattles'), '<p class="queue-empty">Aucune bataille en cours.</p>');
  const spyMissions=Array.isArray(state.spyMissions)?state.spyMissions:[];
- document.getElementById('controlEspionage').innerHTML=spyMissions.length?'<div class="queue-list">'+spyMissions.slice(0,20).map(m=>'<div class="queue-row active"><div><strong>🕵️ CP-0 · '+escapeHTML(String(m.destination||'Destination inconnue'))+'</strong><small>Mission d’espionnage en cours</small></div><strong>'+queueTime((Number(m.ends)||now)-now)+'</strong></div>').join('')+'</div>':'<p class="queue-empty">Aucune mission d’espionnage en cours.</p><p class="small">Les missions CP-0 seront disponibles lors de l’activation de l’espionnage.</p>';
- document.getElementById('controlEspionage').insertAdjacentHTML('beforeend','<div class="small" style="margin-top:12px"><p>🕵️ Reconnaissance CP-0 : navire spécialisé dans les missions d’espionnage.</p><p>Les rapports ennemis et le contre-espionnage nécessitent le futur système multijoueur.</p><button type="button" data-spy-naval>🚢 Voir le CP-0 au chantier naval</button></div>');
- document.getElementById('controlSummary').innerHTML='<button type="button" class="queue-pill" data-control-shortcut="buildings" title="Ouvrir les bâtiments de l’île">🏗️ '+jobs.length+' amélioration(s)</button><button type="button" class="queue-pill" data-control-shortcut="academy" title="Ouvrir l’Académie navale">🏛️ Académie niv. '+state.academyLevel+(state.academyJob?' · amélioration en cours':'')+'</button><button type="button" class="queue-pill" data-control-shortcut="research" title="Ouvrir les domaines de recherche">🔬 '+(state.researchJobs||[]).length+' recherche(s)</button><button type="button" class="queue-pill" data-control-shortcut="ships" title="Ouvrir la flotte secondaire">🚢 '+shipCount.toLocaleString('fr-FR')+' navire(s)</button><button type="button" class="queue-pill" data-control-shortcut="expeditions" title="Ouvrir la carte maritime">🧭 '+exp.length+' expédition(s)</button><button type="button" class="queue-pill" data-control-shortcut="espionage" title="Ouvrir les informations d’espionnage">🕵️ '+spyMissions.length+' espionnage(s)</button>';
+ const spyHTML=spyMissions.length?'<div class="queue-list">'+spyMissions.slice(0,20).map(m=>'<div class="queue-row active"><div><strong>🕵️ CP-0 · '+escapeHTML(String(m.destination||'Destination inconnue'))+'</strong><small>Mission d’espionnage en cours</small></div><strong>'+queueTime((Number(m.ends)||now)-now)+'</strong></div>').join('')+'</div>':'<p class="queue-empty">Aucune mission d’espionnage en cours.</p><p class="small">Les missions CP-0 seront disponibles lors de l’activation de l’espionnage.</p>';
+ syncLiveHTML(document.getElementById('controlEspionage'),spyHTML+'<div class="small" style="margin-top:12px"><p>🕵️ Reconnaissance CP-0 : navire spécialisé dans les missions d’espionnage.</p><p>Les rapports ennemis et le contre-espionnage nécessitent le futur système multijoueur.</p><button type="button" data-spy-naval>🚢 Voir le CP-0 au chantier naval</button></div>');
+ syncLiveHTML(document.getElementById('controlSummary'), '<button type="button" class="queue-pill" data-control-shortcut="buildings" title="Ouvrir les bâtiments de l’île">🏗️ '+jobs.length+' amélioration(s)</button><button type="button" class="queue-pill" data-control-shortcut="academy" title="Ouvrir l’Académie navale">🏛️ Académie niv. '+state.academyLevel+(state.academyJob?' · amélioration en cours':'')+'</button><button type="button" class="queue-pill" data-control-shortcut="research" title="Ouvrir les domaines de recherche">🔬 '+(state.researchJobs||[]).length+' recherche(s)</button><button type="button" class="queue-pill" data-control-shortcut="ships" title="Ouvrir la flotte secondaire">🚢 '+shipCount.toLocaleString('fr-FR')+' navire(s)</button><button type="button" class="queue-pill" data-control-shortcut="expeditions" title="Ouvrir la carte maritime">🧭 '+exp.length+' expédition(s)</button><button type="button" class="queue-pill" data-control-shortcut="espionage" title="Ouvrir les informations d’espionnage">🕵️ '+spyMissions.length+' espionnage(s)</button>');
  const row=(title,detail,time,progress,active)=>'<div class="queue-row '+(active?'active':'')+'"><div><strong>'+title+'</strong><small>'+detail+'</small>'+(progress===null?'':'<div class="queue-track"><div class="queue-fill" style="width:'+progress+'%"></div></div>')+'</div><strong>'+time+'</strong></div>';
  const progress=(start,end)=>Math.min(100,Math.max(0,(now-start)/Math.max(1,end-start)*100));
- document.getElementById('controlResearch').innerHTML=(state.researchJobs||[]).length?state.researchJobs.map(j=>row('🔬 '+escapeHTML(j.name),'Recherche en cours',queueTime((j.ends-now)/1000),null,true)).join(''):'<p class="queue-empty">Aucune recherche en cours. Les technologies seront ajoutées prochainement.</p>'+(state.academyJob?'<p class="small">🏛️ Académie navale : niveau '+state.academyJob.level+' · '+queueTime((state.academyJob.ends-now)/1000)+' · '+state.academyQueue.length+' niveau(x) en attente.</p>':'');document.getElementById('controlBuildings').innerHTML=jobs.length?'<p class="small">Fin de la file dans '+queueTime((jobs.at(-1).ends-now)/1000)+'</p><div class="queue-list">'+jobs.slice(0,20).map((j,i)=>{const d=defs.find(x=>x.id===j.id);return row(d.emoji+' '+escapeHTML(d.building),i===0?'⚒️ Chantier en cours':'⏳ En attente · #'+(i+1),i===0?queueTime((j.ends-now)/1000):'Dans '+queueTime((j.starts-now)/1000),i===0?progress(j.starts,j.ends):null,i===0)+'<button type="button" data-open-building="'+j.id+'">📜 Voir '+escapeHTML(d.building)+'</button>'}).join('')+'</div>'+(jobs.length>20?'<p class="small">+'+(jobs.length-20)+' autres améliorations</p>':'') :'';
- document.getElementById('controlShips').innerHTML=ships.length?'<p class="small">'+shipCount.toLocaleString('fr-FR')+' navire(s) · fin dans '+queueTime((ships.at(-1).ends-now)/1000)+'</p><div class="queue-list">'+ships.slice(0,20).map((j,i)=>{const d=shipDefs.find(x=>x.id===j.id),endFirst=j.starts+queuedShipSeconds(j,d)*1000;return row(d.icon+' '+escapeHTML(d.name),j.count.toLocaleString('fr-FR')+' navire(s) · '+(i===0?'En construction':'En attente'),i===0?queueTime((endFirst-now)/1000):'Dans '+queueTime((j.starts-now)/1000),i===0?progress(j.starts,endFirst):null,i===0)}).join('')+'</div>'+(ships.length>20?'<p class="small">+'+(ships.length-20)+' autres lots</p>':''):'<p class="queue-empty">Aucun navire en construction.</p>';
+ syncLiveHTML(document.getElementById('controlResearch'),(state.researchJobs||[]).length?state.researchJobs.map(j=>row('🔬 '+escapeHTML(j.name),'Recherche en cours',queueTime((j.ends-now)/1000),null,true)).join(''):'<p class="queue-empty">Aucune recherche en cours. Les technologies seront ajoutées prochainement.</p>'+(state.academyJob?'<p class="small">🏛️ Académie navale : niveau '+state.academyJob.level+' · '+queueTime((state.academyJob.ends-now)/1000)+' · '+state.academyQueue.length+' niveau(x) en attente.</p>':''));
+ syncLiveHTML(document.getElementById('controlBuildings'),jobs.length?'<p class="small">Fin de la file dans '+queueTime((jobs.at(-1).ends-now)/1000)+'</p><div class="queue-list">'+jobs.slice(0,20).map((j,i)=>{const d=defs.find(x=>x.id===j.id);return row(d.emoji+' '+escapeHTML(d.building),i===0?'⚒️ Chantier en cours':'⏳ En attente · #'+(i+1),i===0?queueTime((j.ends-now)/1000):'Dans '+queueTime((j.starts-now)/1000),i===0?progress(j.starts,j.ends):null,i===0)+'<button type="button" data-open-building="'+j.id+'">📜 Voir '+escapeHTML(d.building)+'</button>'}).join('')+'</div>'+(jobs.length>20?'<p class="small">+'+(jobs.length-20)+' autres améliorations</p>':'') :'');
+ let shipsHTML=ships.length?'<p class="small">'+shipCount.toLocaleString('fr-FR')+' navire(s) · fin dans '+queueTime((ships.at(-1).ends-now)/1000)+'</p><div class="queue-list">'+ships.slice(0,20).map((j,i)=>{const d=shipDefs.find(x=>x.id===j.id),endFirst=j.starts+queuedShipSeconds(j,d)*1000;return row(d.icon+' '+escapeHTML(d.name),j.count.toLocaleString('fr-FR')+' navire(s) · '+(i===0?'En construction':'En attente'),i===0?queueTime((endFirst-now)/1000):'Dans '+queueTime((j.starts-now)/1000),i===0?progress(j.starts,endFirst):null,i===0)}).join('')+'</div>'+(ships.length>20?'<p class="small">+'+(ships.length-20)+' autres lots</p>':''):'<p class="queue-empty">Aucun navire en construction.</p>';
  const mainIndex=state.flagshipIndex,mainShip=Number.isInteger(mainIndex)?state.ships[mainIndex]:null,mainDef=mainShip&&shipDefs.find(d=>d.id===mainShip.id);
  if(mainDef){
   const hp=Math.max(0,mainShip.hp??mainDef.hull),missing=Math.max(0,mainDef.hull-hp);
-  document.getElementById('controlShips').innerHTML+='<h3>🏴‍☠️ Navire principal</h3><p>'+mainDef.icon+' '+escapeHTML(mainDef.name)+' · Niveau '+state.flagshipLevel+' · '+(hp<=0?'🔴 Hors service':missing?'🟠 Réparation nécessaire':'🟢 Coque intacte')+' · ❤️ '+Math.ceil(hp)+'/'+mainDef.hull+'</p>'+(missing?'<p class="small">Réparation : 🪵 '+Math.ceil(missing*1.5)+' · 🪙 '+Math.ceil(missing*.8)+(shipBusy(mainIndex)?' · Navire en mer':'')+'</p>':'');
+  shipsHTML+='<h3>🏴‍☠️ Navire principal</h3><p>'+mainDef.icon+' '+escapeHTML(mainDef.name)+' · Niveau '+state.flagshipLevel+' · '+(hp<=0?'🔴 Hors service':missing?'🟠 Réparation nécessaire':'🟢 Coque intacte')+' · ❤️ '+Math.ceil(hp)+'/'+mainDef.hull+'</p>'+(missing?'<p class="small">Réparation : 🪵 '+Math.ceil(missing*1.5)+' · 🪙 '+Math.ceil(missing*.8)+(shipBusy(mainIndex)?' · Navire en mer':'')+'</p>':'');
  }
- document.getElementById('controlShips').innerHTML+=flagshipWorkStatus();
+ syncLiveHTML(document.getElementById('controlShips'),shipsHTML+flagshipWorkStatus());
  const fleet=document.getElementById('controlFleet');
  if(fleet){const total=state.ships.length,busy=state.ships.filter((_,i)=>shipBusy(i)).length,damaged=state.ships.filter(ship=>{const def=shipDefs.find(d=>d.id===ship.id);return def&&ship.hp<def.hull}).length;
- fleet.innerHTML='<p>🚢 '+total+' navire(s) · 🟢 '+(total-busy)+' disponible(s) · 🧭 '+busy+' en mer · 🔧 '+damaged+' endommagé(s)</p><div class="queue-list">'+state.ships.slice(0,60).map((ship,i)=>{const def=shipDefs.find(d=>d.id===ship.id),mission=exp.find(e=>e.shipIndex===i||(Array.isArray(e.shipIndices)&&e.shipIndices.includes(i)));return '<div class="queue-row"><div><strong>'+(def?.icon||'🚢')+' '+escapeHTML(def?.name||ship.id)+(i===state.flagshipIndex?' · Principal':'')+'</strong><small>'+(mission?'🧭 En mer vers '+escapeHTML(islands.find(x=>x.id===mission.island)?.name||'destination'):'🟢 Au port')+'</small></div><strong>❤️ '+Math.ceil(ship.hp??def?.hull??0)+'/'+(def?.hull||'?')+'</strong></div>'}).join('')+'</div>'+(total>60?'<p class="small">Affichage limité aux 60 premiers navires.</p>':'');
+ syncLiveHTML(fleet, '<p>🚢 '+total+' navire(s) · 🟢 '+(total-busy)+' disponible(s) · 🧭 '+busy+' en mer · 🔧 '+damaged+' endommagé(s)</p><div class="queue-list">'+state.ships.slice(0,60).map((ship,i)=>{const def=shipDefs.find(d=>d.id===ship.id),mission=exp.find(e=>e.shipIndex===i||(Array.isArray(e.shipIndices)&&e.shipIndices.includes(i)));return '<div class="queue-row"><div><strong>'+(def?.icon||'🚢')+' '+escapeHTML(def?.name||ship.id)+(i===state.flagshipIndex?' · Principal':'')+'</strong><small>'+(mission?'🧭 En mer vers '+escapeHTML(islands.find(x=>x.id===mission.island)?.name||'destination'):'🟢 Au port')+'</small></div><strong>❤️ '+Math.ceil(ship.hp??def?.hull??0)+'/'+(def?.hull||'?')+'</strong></div>'}).join('')+'</div>'+(total>60?'<p class="small">Affichage limité aux 60 premiers navires.</p>':''));
  }
- document.getElementById('controlExpeditions').innerHTML=exp.length?'<div class="queue-list">'+exp.slice(0,20).map(e=>{const d=islands.find(i=>i.id===e.island),ship=shipDefs.find(s=>s.id===e.ship);return row('🧭 '+escapeHTML(d?.name||'Destination'),(e.groupName?escapeHTML(e.groupName)+' · ':'')+(ship?.icon||'🚢')+' '+escapeHTML(ship?.name||'Navire')+' · '+(Array.isArray(e.shipIndices)?e.shipIndices.length:1)+' navire(s) · Butin prévu : '+Object.entries(d?.reward||{}).map(([id,n])=>(defs.find(x=>x.id===id)?.icon||id)+' '+n).join(' · '),'Retour dans '+queueTime((e.ends-now)/1000),Number.isFinite(e.starts)?progress(e.starts,e.ends):null,true)}).join('')+'</div>'+(exp.length>20?'<p class="small">+'+(exp.length-20)+' autres expéditions</p>':''):'<p class="queue-empty">Aucune expédition en cours.</p>';
+ syncLiveHTML(document.getElementById('controlExpeditions'), exp.length?'<div class="queue-list">'+exp.slice(0,20).map(e=>{const d=islands.find(i=>i.id===e.island),ship=shipDefs.find(s=>s.id===e.ship);return row('🧭 '+escapeHTML(d?.name||'Destination'),(e.groupName?escapeHTML(e.groupName)+' · ':'')+(ship?.icon||'🚢')+' '+escapeHTML(ship?.name||'Navire')+' · '+(Array.isArray(e.shipIndices)?e.shipIndices.length:1)+' navire(s) · Butin prévu : '+Object.entries(d?.reward||{}).map(([id,n])=>(defs.find(x=>x.id===id)?.icon||id)+' '+n).join(' · '),'Retour dans '+queueTime((e.ends-now)/1000),Number.isFinite(e.starts)?progress(e.starts,e.ends):null,true)}).join('')+'</div>'+(exp.length>20?'<p class="small">+'+(exp.length-20)+' autres expéditions</p>':''):'<p class="queue-empty">Aucune expédition en cours.</p>');
  // Ouvrir automatiquement les rubriques qui ont une activité réelle.
  // Ne pas réinitialiser un volet à chaque rafraîchissement : l'utilisateur peut le replier.
  const activeSections={
@@ -1202,9 +1324,9 @@ function renderControlPanel(){
   const fold=document.getElementById(id)?.closest('details.control-fold');
   if(!fold)continue;
   const previous=fold.dataset.activityState;
-  if(id==='controlBuildings'){fold.open=active;} // Priorité aux chantiers réellement actifs.
+  if(!liveOnly && id==='controlBuildings'){fold.open=active;} // Priorité aux chantiers réellement actifs.
   else if(previous===undefined||previous!==String(active))fold.open=active;
-  fold.dataset.activityState=String(active);
+  if(previous!==String(active))fold.dataset.activityState=String(active);
  }
 }
 function activeJob(){return state.job&&defs.some(d=>d.id===state.job.id)?state.job:null}
@@ -1318,36 +1440,82 @@ document.addEventListener('pointerout',e=>{
  if(e.relatedTarget&&e.relatedTarget.closest?.('.view:not(.hide) .building,.view:not(.hide) button,.view:not(.hide) input,.view:not(.hide) select,.view:not(.hide) label'))return;
  requestAnimationFrame(()=>{if(deferredHoverRender&&!hoverBlocksRender()){deferredHoverRender=false;render();renderDialog()}});
 });
-// Actualiser les compteurs visibles sans remplacer les panneaux sous la souris.
-function updateHoveredBuildingCounters(){
- const now=Date.now();
- const jobs=[...(activeJob()?[activeJob()]:[]),...state.buildingQueue];
- const hovered=document.querySelector('#buildingGrid details[data-building-id]:hover');
- if(hovered){
-  const id=hovered.dataset.buildingId;
-  const d=defs.find(x=>x.id===id);
-  const summary=hovered.querySelector('summary');
-  if(d&&summary){
-   const busy=jobs.some(j=>j.id===id);
-   const value=d.emoji+' '+d.building+' · Niv. '+state.levels[id]+(busy?' · ⏳ En cours':'')+' · +'+(rate(id)*60).toFixed(1)+'/min';
-   if(summary.textContent!==value)summary.textContent=value;
+// Un survol diffère le rendu complet, pas les données visibles.
+// Réutiliser les mêmes modèles pour l'entrepôt et les files, y compris la fin
+// du dernier chantier. Ne pas réinitialiser une saisie ou un curseur en cours.
+function updateLiveCounters(){
+ renderResources();
+ renderControlPanel(true);
+ const visible=document.querySelector('.view:not(.hide)')?.id;
+ if(visible==='naval')renderNavalStatus();
+ if(visible==='flagship')renderFlagshipStatus();
+ if(visible==='map')renderMapExpeditions();
+ if(visible==='academy'){
+  document.getElementById('academyResearch').hidden=state.academyLevel===0;
+  renderResearch();
+  renderAcademyActiveResearch();
+ }
+ if(visible==='buildings'||visible==='academy'){
+  const academy=visible==='academy';
+  const box=document.getElementById(academy?'academyStatus':'academyBuildingCard');
+  if(box){
+   const headline=document.createElement('template');
+   headline.innerHTML=academyHeadline(academy);
+   for(const field of ['h3','p']){
+    const node=box.querySelector(field),next=headline.content.querySelector(field);
+    if(node&&next&&node.textContent!==next.textContent)node.textContent=next.textContent;
+   }
   }
  }
- // Le compte a rebours reste visible et exact pendant le survol du panneau.
- const control=document.getElementById('controlBuildings');
- if(control&&control.matches(':hover')&&jobs.length){
-  const label=control.querySelector('p.small');
-  const value='Fin de la file dans '+queueTime((jobs.at(-1).ends-now)/1000);
-  if(label&&label.textContent!==value)label.textContent=value;
- }
- const quick=document.querySelector('#quickActivityBar [data-quick-building]');
- if(quick&&jobs.length){
-  const d=defs.find(x=>x.id===jobs[0].id);
-  const value='🏗️ '+(d?.building||'Bâtiment')+' · '+queueTime((jobs[0].ends-now)/1000);
-  if(quick.textContent!==value)quick.textContent=value;
+ if(visible==='buildings'||visible==='economy')updateProductionCards(visible);
+}
+function updateProductionCards(visible){
+ const jobs=[...(activeJob()?[activeJob()]:[]),...state.buildingQueue];
+ for(const d of defs){
+  const id=d.id;
+  if(visible==='economy'){
+   const stock=document.querySelector('#economyGrid [data-economy-stock="'+id+'"]');
+   const label=economyStockLabel(id);
+   if(stock&&stock.textContent!==label)stock.textContent=label;
+   const card=stock?.closest('article');
+   const level=card?.querySelector('[data-economy-level]'),speed=card?.querySelector('[data-economy-rate]');
+   const levelText=d.building+' · niveau '+state.levels[id],speedText='+'+(rate(id)*60).toFixed(1)+'/min';
+   if(level&&level.textContent!==levelText)level.textContent=levelText;
+   if(speed&&speed.textContent!==speedText)speed.textContent=speedText;
+   continue;
+  }
+  const card=document.querySelector('#buildingGrid details[data-building-id="'+id+'"]');
+  if(!card)continue;
+  const summary=card.querySelector('summary'),busy=jobs.some(j=>j.id===id);
+  const speed=(rate(id)*60).toFixed(1)+'/min';
+  const label=d.emoji+' '+d.building+' · Niv. '+state.levels[id]+(busy?' · ⏳ En cours':'')+' · +'+speed;
+  if(summary&&summary.textContent!==label)summary.textContent=label;
+  const stock=card.querySelector('[data-building-stock]');
+  const amount=buildingStockLabel(id);
+  if(stock&&stock.textContent!==amount)stock.textContent=amount;
  }
 }
-setInterval(()=>{if(transferLocked)return;advance();finishJob();finishShips();finishExpeditions();if(hoverBlocksRender()){deferredHoverRender=true;updateHoveredBuildingCounters()}else{deferredHoverRender=false;render();renderDialog()}save()},1000);
+
+function gameTick(){
+ if(transferLocked)return;
+ advance();
+ finishJob();
+ finishShips();
+ finishExpeditions();
+ deferredHoverRender=hoverBlocksRender();
+ if(deferredHoverRender){
+  // Ces échéances sont habituellement traitées dans render().
+  finishFlagshipParts();
+  finishAcademy();
+  finishResearch();
+  updateLiveCounters();
+ }else{
+  render();
+ }
+ renderDialog();
+ save();
+}
+setInterval(gameTick,1000);
 </script><script>
 /* Hauteur du marché mesurée sur son contenu réel, sans boucle de redimensionnement. */
 (function(){
